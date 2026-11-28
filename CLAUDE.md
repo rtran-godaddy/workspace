@@ -9,7 +9,7 @@ Every Claude session starts here. This repo holds my shared tooling: skills, scr
 Makefile            CLI entry point: every repeatable command is a make target
 pyproject.toml      uv project (deps, entry points, pytest/ruff config); uv.lock pins it
 src/ws/             Python tooling (the `ws` package)
-tests/              pytest suite
+tests/              pytest suite, mirroring src/ws/ (tests/<area>/test_<module>.py)
 scripts/            thin bash wrappers around git (called by make)
 docs/               workflow notes
 repos/              cloned repos (gitignored, never committed here)
@@ -46,5 +46,5 @@ This repo is the exception to the worktree flow above:
 ## Adding to the workspace
 
 - New skill: `.claude/skills/<skill-name>/SKILL.md`.
-- New command: put the code in a module under the subpackage for its area, `src/ws/<area>/` (e.g. `ws/git/` for git workflows; create a new area when none fits), add a `[project.scripts]` entry point in `pyproject.toml` if it's a CLI, add tests in `tests/`, and expose it through a make target with a `## description` (it then shows up in `make help`). List it in README.md.
+- New command: put the code in a module under the subpackage for its area, `src/ws/<area>/` (e.g. `ws/git/` for git workflows; create a new area when none fits), add a `[project.scripts]` entry point in `pyproject.toml` if it's a CLI, add tests at the mirrored path (`src/ws/<area>/x.py` -> `tests/<area>/test_x.py`; shared fixtures for an area go in `tests/<area>/conftest.py`), and expose it through a make target with a `## description` (it then shows up in `make help`). List it in README.md.
 - Language: write new tooling in Python. Rust may be added later. Bash is OK only for thin wrappers that are mostly git/CLI calls (like `scripts/checkout-repo.sh` / `scripts/remove-worktree.sh`). Once a bash script grows real logic, rewrite it in Python.
