@@ -21,12 +21,12 @@ repos/<name>/worktrees/<worktree>/ one git worktree per piece of work; all edits
 
 2. **Read-only or changes?**
    - To read, explore, or answer questions, the main checkout is enough. Run the script with no worktree name.
-   - To make changes (fix, feature, review a branch, run a PR locally), create a worktree. Pick a short kebab-case worktree name from the task (e.g. `fix-login-timeout`) unless the user gave one. The branch defaults to the worktree name. Pass `--branch` to check out an existing branch or PR branch under a different worktree name.
+   - To make changes (fix, feature, review a branch, run a PR locally), create a worktree. Pick a short kebab-case worktree name from the task (e.g. `fix-login-timeout`) unless the user gave one. The branch defaults to the worktree name. Pass `BRANCH=` to check out an existing branch or PR branch under a different worktree name.
 
-3. **Run the script** from the workspace root:
+3. **Run it** from the workspace root:
 
    ```bash
-   scripts/checkout-repo.sh <repo> [worktree-name] [--branch <branch>] [--base <ref>]
+   make checkout REPO=<repo> [WT=<worktree-name>] [BRANCH=<branch>] [BASE=<ref>]
    ```
 
    It clones the repo if needed, otherwise fetches it and fast-forwards the default branch. It then creates or reuses the worktree. The last line of stdout is the path to work in. If it warns that the main checkout is off its default branch or has local changes, tell the user. Don't "fix" that yourself.
@@ -38,7 +38,7 @@ repos/<name>/worktrees/<worktree>/ one git worktree per piece of work; all edits
 ### Checking out a GitHub PR
 
 ```bash
-scripts/checkout-repo.sh owner/name pr-123
+make checkout REPO=owner/name WT=pr-123
 cd repos/name/worktrees/pr-123 && gh pr checkout 123
 ```
 
@@ -47,13 +47,13 @@ cd repos/name/worktrees/pr-123 && gh pr checkout 123
 When the work is merged or abandoned (confirm with the user first, since this deletes the directory):
 
 ```bash
-scripts/remove-worktree.sh <name> <worktree> [--delete-branch] [--force]
+make remove-worktree REPO=<name> WT=<worktree> [DELETE_BRANCH=1] [FORCE=1]
 ```
 
-Without `--force`, the removal refuses if the worktree has uncommitted changes, and `--delete-branch` only deletes the branch if it's merged. Report a refusal to the user. Don't retry with `--force` on your own.
+Without `FORCE=1`, the removal refuses if the worktree has uncommitted changes, and `DELETE_BRANCH=1` only deletes the branch if it's merged. Report a refusal to the user. Don't retry with `FORCE=1` on your own.
 
 ## Listing what's here
 
 ```bash
-for d in repos/*/; do echo "== $d"; git -C "$d" worktree list; done
+make worktrees
 ```
