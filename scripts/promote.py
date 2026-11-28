@@ -117,13 +117,13 @@ def cmd_sync(args: argparse.Namespace) -> None:
     if git("status", "--porcelain", "--untracked-files=no"):
         die("workspace has uncommitted changes; commit or stash first")
     git("fetch", "--quiet", "origin")
-    before = len(unpromoted(UPSTREAM, wb))
+    before = int(git("rev-list", "--count", f"{UPSTREAM}..{wb}"))
     result = subprocess.run(["git", "rebase", UPSTREAM], cwd=WORKSPACE, text=True,
                             capture_output=True)
     if result.returncode != 0:
         sys.stderr.write(result.stdout + result.stderr)
         die("rebase stopped on a conflict; resolve it, then `git rebase --continue`")
-    after = len(unpromoted(UPSTREAM, wb))
+    after = int(git("rev-list", "--count", f"{UPSTREAM}..{wb}"))
     print(f"{wb} rebased onto {UPSTREAM}: {before - after} commit(s) now upstream, "
           f"{after} still unpromoted.")
 
