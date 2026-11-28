@@ -228,3 +228,6 @@ repos/*
 
 # Knowledge base: its own private repo checked out here (see make kb-setup)
 /kb/
+
+# Local make settings, e.g. WS_INCLUDE_REPOS (see README)
+/local.mk

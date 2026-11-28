@@ -29,6 +29,13 @@ repos/              cloned repos (gitignored, never committed here)
 - Nothing under `repos/` is committed to this workspace repo.
 - Remove finished worktrees with `make remove-worktree`, after confirming with me.
 
+## Running repo commands from the workspace
+
+- Each repo's own Makefile is the source of truth for its commands and works standalone (`cd` into a checkout and run `make`).
+- From the workspace root, `make run REPO=<name> CMD="..."` runs a command in that repo's own uv environment (`repo-run`, `src/ws/repos/run.py`). It defaults to the main checkout (read-only, `uv run --frozen`). `WT=<worktree>` targets a worktree, which is for testing work in progress.
+- A repo can ship `ws.mk` with shortcut targets that call `$(call repo_run,<name>,<command>)`. The workspace includes it only for repos listed in `WS_INCLUDE_REPOS` in `local.mk` (gitignored), because an included makefile runs code on every `make` call. Never allowlist a repo you don't control. Repo-specific targets go in that repo's `ws.mk`, never in this public Makefile.
+- Secrets for a repo go in `repos/<name>/.env`. Every checkout of that repo uses it unless the checkout has its own `.env`.
+
 ## Knowledge base (kb/)
 
 - `kb/` is a checkout of the private `kb` repo and an Obsidian vault: system docs, processes/runbooks, planned code projects, and decisions. It's for coding work; personal and day-to-day notes go in Notion. Set it up with `make kb-setup`.
