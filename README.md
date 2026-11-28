@@ -78,7 +78,7 @@ Shortcut files are only loaded for repos you allowlist in `local.mk` (gitignored
 WS_INCLUDE_REPOS := my-tool
 ```
 
-Then `make tool-status` works from the workspace root, `make tool-status WT=fix-x` runs it against a worktree, and `make help` lists it. Put the repo's secrets in `repos/<name>/.env`; every checkout of it uses that file unless the checkout has its own `.env`.
+Then `make tool-status` works from the workspace root, `make tool-status WT=fix-x` runs it against a worktree, and `make help` lists it. Credentials stay in the workspace `.env`, the only credentials file. Allowlisted repos get it loaded when run this way; other repos get no env file.
 
 ## Working on this repo
 

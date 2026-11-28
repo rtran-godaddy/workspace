@@ -4,7 +4,7 @@ Used by the workspace Makefile: the generic `make run` target and the `repo_run`
 helper that per-repo shortcut files (repos/<name>/ws.mk) call.
 
 Usage (normally via make):
-  repo-run <name> [--wt WORKTREE] -- <command>...
+  repo-run <name> [--wt WORKTREE] [--with-env] -- <command>...
 
 - Without --wt the command runs in the main checkout, repos/<name>. It's read-only,
   so uv runs with --frozen and never rewrites uv.lock there.
@@ -12,8 +12,9 @@ Usage (normally via make):
   picks up the workspace's .venv.
 - With --wt it runs in repos/<name>/worktrees/<WORKTREE>. That's meant for testing
   work in progress.
-- The env file is the checkout's own .env if it has one, else repos/<name>/.env, so one
-  token file serves the main checkout and every worktree.
+- Credentials live in one place, the workspace's .env. With --with-env (the Makefile
+  passes it only for repos allowlisted in WS_INCLUDE_REPOS) uv loads that file for the
+  command. Other repos get no env file, so cloned third-party code never sees secrets.
 - Make and uv variables from the workspace (MAKEFLAGS, VIRTUAL_ENV, ...) are dropped,
   so the repo's own make and uv see a clean environment.
 """
@@ -45,7 +46,13 @@ class Invocation:
     env: dict[str, str]
 
 
-def build(name: str, wt: str | None, command: list[str], environ: dict[str, str]) -> Invocation:
+def build(
+    name: str,
+    wt: str | None,
+    command: list[str],
+    environ: dict[str, str],
+    with_env: bool = False,
+) -> Invocation:
     if not command:
         die("no command given")
     if "/" in name or name in ("", ".", ".."):
@@ -69,8 +76,11 @@ def build(name: str, wt: str | None, command: list[str], environ: dict[str, str]
         argv += ["--no-project", "--isolated"]
     elif not wt:
         argv.append("--frozen")
-    env_file = next((p for p in (checkout / ".env", root / ".env") if p.is_file()), None)
-    argv += ["--env-file", str(env_file)] if env_file else ["--no-env-file"]
+    env_file = WORKSPACE / ".env"
+    if with_env and env_file.is_file():
+        argv += ["--env-file", str(env_file)]
+    else:
+        argv.append("--no-env-file")
     argv += ["--", *command]
 
     env = {k: v for k, v in environ.items() if k not in DROP_ENV}
@@ -90,12 +100,15 @@ def main() -> None:
     )
     parser.add_argument("name", help="repo directory name under repos/")
     parser.add_argument("--wt", help="worktree name (default: the main checkout)")
+    parser.add_argument(
+        "--with-env", action="store_true", help="load the workspace .env (trusted repos only)"
+    )
     argv = sys.argv[1:]
     # Everything after the first `--` is the command, untouched by argparse.
     split = argv.index("--") if "--" in argv else len(argv)
     args = parser.parse_args(argv[:split])
     command = argv[split + 1 :]
-    inv = build(args.name, args.wt or None, command, dict(os.environ))
+    inv = build(args.name, args.wt or None, command, dict(os.environ), args.with_env)
     print(f"[repo-run] {inv.label}: {' '.join(command)}", file=sys.stderr)
     sys.exit(subprocess.run(inv.argv, env=inv.env).returncode)
 
