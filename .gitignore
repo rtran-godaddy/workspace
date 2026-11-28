@@ -225,3 +225,6 @@ __marimo__/
 # Workspace: cloned repos live here and are never committed
 repos/*
 !repos/.gitkeep
+
+# Knowledge base: its own private repo checked out here (see make kb-setup)
+/kb/
