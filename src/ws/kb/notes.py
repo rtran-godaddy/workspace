@@ -1,7 +1,7 @@
 """Manage the coding knowledge base checked out at <workspace>/kb.
 
 kb/ is its own private repo (an Obsidian vault), ignored by the workspace repo.
-Like the workspace, it stays on the working branch and is promoted through PRs.
+It stays on the working branch, and commits go straight to main with `kb push` (no PRs).
 
 Usage (run through uv, normally via make: `make kb-setup`, `make kb-list`, ...):
   kb setup --repo owner/name
@@ -10,6 +10,9 @@ Usage (run through uv, normally via make: `make kb-setup`, `make kb-list`, ...):
       List notes with their front matter, optionally filtered.
   kb new <type> <name> [--title "Title"]
       Create <type>s/<name>.md from templates/<type>.md and print its path.
+  kb push
+      Rebase the working branch onto origin/main (picking up changes made
+      elsewhere) and push it to main.
 """
 
 from __future__ import annotations
@@ -108,6 +111,32 @@ def cmd_setup(args: argparse.Namespace) -> None:
     print(f"{KB_DIR} is on {WORKING_BRANCH}")
 
 
+def cmd_push(args: argparse.Namespace) -> None:
+    if not (KB_DIR / ".git").exists():
+        die(f"{KB_DIR} not found; run `make kb-setup` first")
+    if git("branch", "--show-current") != WORKING_BRANCH:
+        die(f"{KB_DIR} is not on {WORKING_BRANCH}")
+    if git("status", "--porcelain", "--untracked-files=no"):
+        die(f"{KB_DIR} has uncommitted changes; commit them first")
+    git("fetch", "--quiet", "origin")
+    if git("rev-list", "--count", f"{WORKING_BRANCH}..origin/main") != "0":
+        result = subprocess.run(
+            ["git", "rebase", "origin/main"], cwd=KB_DIR, text=True, capture_output=True
+        )
+        if result.returncode != 0:
+            sys.stderr.write(result.stdout + result.stderr)
+            die(
+                "rebase onto origin/main stopped on a conflict; resolve it in kb/, then "
+                "`git rebase --continue` (or `git rebase --abort`) and push again"
+            )
+    ahead = int(git("rev-list", "--count", f"origin/main..{WORKING_BRANCH}"))
+    if not ahead:
+        print("Nothing to push: kb is up to date with origin/main.")
+        return
+    git("push", "--quiet", "origin", f"{WORKING_BRANCH}:main")
+    print(f"Pushed {ahead} commit(s) to origin/main.")
+
+
 def cmd_list(args: argparse.Namespace) -> None:
     if not KB_DIR.exists():
         die(f"{KB_DIR} not found; run `make kb-setup` first")
@@ -178,6 +207,8 @@ def main() -> None:
     new.add_argument("name", help="kebab-case file name, without .md")
     new.add_argument("--title")
     new.set_defaults(func=cmd_new)
+
+    sub.add_parser("push").set_defaults(func=cmd_push)
 
     args = parser.parse_args()
     args.func(args)

@@ -32,7 +32,7 @@ remove-worktree: ## Remove a worktree. REPO=name WT=name [DELETE_BRANCH=1] [FORC
 worktrees: ## List every repo under repos/ and its worktrees
 	@for d in repos/*/; do [ -d "$$d/.git" ] || continue; echo "== $$d"; git -C "$$d" worktree list; done
 
-##@ Promote (rtran-working -> PR -> squash merge; IN=kb for the knowledge base)
+##@ Promote (rtran-working -> PR -> squash merge)
 .PHONY: promote-list promote-start promote-sync
 promote-list: ## Commits on rtran-working not yet on origin/main. [IN=kb]
 	$(PROMOTE) list
@@ -45,7 +45,7 @@ promote-sync: ## After a PR merges: drop promoted commits, rebase onto origin/ma
 	$(PROMOTE) sync $(if $(PR),--pr $(PR))
 
 ##@ Knowledge base (kb/, private repo, Obsidian vault)
-.PHONY: kb-setup kb-list kb-new
+.PHONY: kb-setup kb-list kb-new kb-push
 kb-setup: ## Clone the knowledge base into kb/ and put it on rtran-working. [KB_REPO=owner/name]
 	$(UV_RUN) kb setup --repo "$(KB_REPO)"
 
@@ -55,6 +55,9 @@ kb-list: ## List notes. [TYPE=system|process|project|decision] [STATUS=s] [TAG=t
 kb-new: ## New note from a template. TYPE=system|process|project|decision NAME=kebab-name [TITLE="Title"]
 	@test -n "$(TYPE)" -a -n "$(NAME)" || { echo 'usage: make kb-new TYPE=system NAME=billing-api [TITLE="Billing API"]'; exit 2; }
 	@$(UV_RUN) kb new "$(TYPE)" "$(NAME)" $(if $(TITLE),--title "$(TITLE)")
+
+kb-push: ## Push kb/ commits straight to main (rebases onto origin/main first)
+	@$(UV_RUN) kb push
 
 ##@ Development
 .PHONY: test lint fmt

@@ -103,3 +103,81 @@ def test_new_rejects_bad_names(vault):
     out = kb(vault, "new", "system", "Auth Service")
     assert out.returncode != 0
     assert "kebab-case" in out.stderr
+
+
+GIT_ENV = {
+    "GIT_AUTHOR_NAME": "t",
+    "GIT_AUTHOR_EMAIL": "t@example.com",
+    "GIT_COMMITTER_NAME": "t",
+    "GIT_COMMITTER_EMAIL": "t@example.com",
+    "GIT_CONFIG_GLOBAL": os.devnull,
+    "GIT_CONFIG_NOSYSTEM": "1",
+}
+
+
+def git(cwd: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        env={**os.environ, **GIT_ENV},
+        text=True,
+        capture_output=True,
+        check=True,
+    ).stdout.strip()
+
+
+def commit(repo: Path, name: str) -> None:
+    write(repo / "systems" / f"{name}.md", f"# {name}\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", f"add {name}")
+
+
+@pytest.fixture
+def kb_checkout(tmp_path: Path) -> tuple[Path, Path]:
+    """A kb/ checkout on rtran-working with a bare origin, plus a second clone of origin."""
+    origin = tmp_path / "origin.git"
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    other = tmp_path / "other"
+    git(tmp_path, "clone", "-q", str(origin), str(other))
+    commit(other, "seed")
+    git(other, "push", "-q", "origin", "main")
+    checkout = tmp_path / "kb"
+    git(tmp_path, "clone", "-q", str(origin), str(checkout))
+    git(checkout, "switch", "-qc", "rtran-working")
+    return checkout, other
+
+
+def kb_push(checkout: Path) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, **GIT_ENV, "KB_DIR": str(checkout)}
+    return subprocess.run(
+        [sys.executable, "-m", "ws.kb.notes", "push"], env=env, text=True, capture_output=True
+    )
+
+
+def test_push_fast_forwards_main(kb_checkout):
+    checkout, _ = kb_checkout
+    commit(checkout, "a")
+    out = kb_push(checkout)
+    assert out.returncode == 0, out.stderr
+    assert "Pushed 1 commit(s)" in out.stdout
+    assert git(checkout, "rev-parse", "origin/main") == git(checkout, "rev-parse", "HEAD")
+    assert "Nothing to push" in kb_push(checkout).stdout
+
+
+def test_push_rebases_onto_changes_made_elsewhere(kb_checkout):
+    checkout, other = kb_checkout
+    commit(other, "from-elsewhere")
+    git(other, "push", "-q", "origin", "main")
+    commit(checkout, "local")
+    out = kb_push(checkout)
+    assert out.returncode == 0, out.stderr
+    log = git(checkout, "log", "--format=%s", "origin/main").splitlines()
+    assert log[:2] == ["add local", "add from-elsewhere"]
+
+
+def test_push_refuses_uncommitted_changes(kb_checkout):
+    checkout, _ = kb_checkout
+    (checkout / "systems" / "seed.md").write_text("changed\n")
+    out = kb_push(checkout)
+    assert out.returncode != 0
+    assert "uncommitted changes" in out.stderr
