@@ -11,6 +11,17 @@ UV_RUN := uv run $(if $(wildcard .env),--env-file .env)
 # Private knowledge base repo, checked out at kb/ (gitignored here).
 KB_REPO ?= rtran-godaddy/kb
 
+# Per-repo shortcuts: repos/<name>/ws.mk is included only for repos allowlisted in
+# local.mk (gitignored), e.g. `WS_INCLUDE_REPOS := notion-planner`. A cloned repo's
+# ws.mk would otherwise run code on every make call. See README "Repo shortcuts".
+-include local.mk
+WS_INCLUDE_REPOS ?=
+
+# Run a command in a repo's own uv environment: $(call repo_run,<name>,<command>).
+# Main checkout by default; WT=<worktree> on the command line targets a worktree (testing).
+# Plain `uv run` here (not UV_RUN), so the workspace .env never reaches the repo.
+repo_run = uv run --quiet repo-run $(1) $(if $(WT),--wt "$(WT)") -- $(2)
+
 # Working checkout for promote targets: the workspace by default, IN=<dir> for another working-branch checkout.
 PROMOTE := $(UV_RUN) promote --checkout $(if $(IN),$(IN),.)
 
@@ -31,6 +42,11 @@ remove-worktree: ## Remove a worktree. REPO=name WT=name [DELETE_BRANCH=1] [FORC
 
 worktrees: ## List every repo under repos/ and its worktrees
 	@for d in repos/*/; do [ -d "$$d/.git" ] || continue; echo "== $$d"; git -C "$$d" worktree list; done
+
+.PHONY: run
+run: ## Run a command in a repo's uv env. REPO=name CMD="..." [WT=name]
+	$(if $(and $(REPO),$(CMD)),,$(error usage: make run REPO=name CMD="cmd args" [WT=name]))
+	@$(call repo_run,"$(REPO)",$(CMD))
 
 ##@ Promote (rtran-working -> PR -> squash merge)
 .PHONY: promote-list promote-start promote-sync
@@ -71,6 +87,9 @@ lint: ## Lint and check formatting
 fmt: ## Auto-fix lint and format
 	$(UV_RUN) ruff check --fix .
 	$(UV_RUN) ruff format .
+
+# Allowlisted repo shortcut files (each adds its own ##@ section to `make help`).
+-include $(foreach r,$(WS_INCLUDE_REPOS),repos/$(r)/ws.mk)
 
 ##@ Help
 .PHONY: help

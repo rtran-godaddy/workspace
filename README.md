@@ -43,6 +43,7 @@ Everything runs through make, which calls uv, which runs the Python. Run `make` 
 | `make checkout REPO=owner/name [WT=name] [BRANCH=b] [BASE=ref]` | Clone or update `repos/<name>`, optionally create a worktree |
 | `make remove-worktree REPO=name WT=name [DELETE_BRANCH=1] [FORCE=1]` | Remove a worktree |
 | `make worktrees` | List repos and their worktrees |
+| `make run REPO=name CMD="..." [WT=name]` | Run a command in a repo's own uv environment (main checkout by default) |
 | `make promote-list` | Commits on `rtran-working` not yet on `origin/main` |
 | `make promote-start NAME=branch COMMITS="sha ..."` | Cherry-pick commits into a PR worktree |
 | `make promote-sync [PR=N]` | After a squash merge: drop promoted commits, rebase onto `origin/main` |
@@ -53,6 +54,31 @@ Everything runs through make, which calls uv, which runs the Python. Run `make` 
 | `make test` / `make lint` / `make fmt` | pytest / ruff check + format check / auto-fix |
 
 `.env` (gitignored) is loaded into `uv run` when it exists. Add dependencies with `uv add`, never pip.
+
+## Repo shortcuts
+
+Run a repo's commands from the workspace root without `cd`:
+
+```bash
+make run REPO=my-tool CMD="my-tool status"            # main checkout (read-only, uv --frozen)
+make run REPO=my-tool WT=fix-x CMD="make test"        # a worktree, for testing work in progress
+```
+
+For commands you use often, the repo can ship a `ws.mk` (committed in that repo) with shortcut targets:
+
+```make
+##@ my-tool
+tool-status: ## Show status
+	$(call repo_run,my-tool,my-tool status)
+```
+
+Shortcut files are only loaded for repos you allowlist in `local.mk` (gitignored), since an included makefile can run code on every `make` call:
+
+```make
+WS_INCLUDE_REPOS := my-tool
+```
+
+Then `make tool-status` works from the workspace root, `make tool-status WT=fix-x` runs it against a worktree, and `make help` lists it. Put the repo's secrets in `repos/<name>/.env`; every checkout of it uses that file unless the checkout has its own `.env`.
 
 ## Working on this repo
 
