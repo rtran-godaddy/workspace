@@ -134,3 +134,27 @@ def test_drop_todo_rewrites_only_listed_picks(tmp_path, monkeypatch):
     monkeypatch.setenv("PROMOTE_DROP", "2222222abcdef 3333333")
     drop_todo(str(todo))
     assert todo.read_text() == "pick 1111111 keep me\ndrop 2222222 drop me\n# comment\n"
+
+
+def test_checkout_option_targets_another_working_copy(workspace, tmp_path):
+    ws, _ = workspace
+    commit_file(ws, "a")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    # WS_ROOT points somewhere unrelated; --checkout picks the repo to promote from.
+    env = {**os.environ, **GIT_ENV, "WS_ROOT": str(elsewhere)}
+    result = subprocess.run(
+        [sys.executable, "-m", "ws.git.promote", "--checkout", str(ws), "list"],
+        cwd=elsewhere,
+        env=env,
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.split(" ", 1)[1].strip() == "add a"
+
+
+def test_checkout_must_be_a_git_repo(tmp_path):
+    result = promote(tmp_path, "--checkout", str(tmp_path), "list")
+    assert result.returncode != 0
+    assert "not a git checkout" in result.stderr
