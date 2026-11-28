@@ -8,6 +8,12 @@ SHELL := bash
 # Load .env into uv-run commands when present (.env is gitignored).
 UV_RUN := uv run $(if $(wildcard .env),--env-file .env)
 
+# Private knowledge base repo, checked out at kb/ (gitignored here).
+KB_REPO ?= rtran-godaddy/kb
+
+# Working checkout for promote targets: the workspace by default, IN=<dir> for another working-branch checkout.
+PROMOTE := $(UV_RUN) promote --checkout $(if $(IN),$(IN),.)
+
 ##@ Setup
 .PHONY: setup
 setup: ## Create/refresh the uv environment (.venv) from uv.lock
@@ -26,17 +32,32 @@ remove-worktree: ## Remove a worktree. REPO=name WT=name [DELETE_BRANCH=1] [FORC
 worktrees: ## List every repo under repos/ and its worktrees
 	@for d in repos/*/; do [ -d "$$d/.git" ] || continue; echo "== $$d"; git -C "$$d" worktree list; done
 
-##@ Promote (this repo: rtran-working -> PR -> squash merge)
+##@ Promote (rtran-working -> PR -> squash merge)
 .PHONY: promote-list promote-start promote-sync
-promote-list: ## Commits on rtran-working not yet on origin/main
-	$(UV_RUN) promote list
+promote-list: ## Commits on rtran-working not yet on origin/main. [IN=dir]
+	$(PROMOTE) list
 
-promote-start: ## Cherry-pick commits into a PR worktree. NAME=branch COMMITS="sha sha ..."
-	@test -n "$(NAME)" -a -n "$(COMMITS)" || { echo 'usage: make promote-start NAME=branch COMMITS="sha ..."'; exit 2; }
-	$(UV_RUN) promote start "$(NAME)" $(COMMITS)
+promote-start: ## Cherry-pick commits into a PR worktree. NAME=branch COMMITS="sha ..." [IN=dir]
+	@test -n "$(NAME)" -a -n "$(COMMITS)" || { echo 'usage: make promote-start NAME=branch COMMITS="sha ..." [IN=dir]'; exit 2; }
+	$(PROMOTE) start "$(NAME)" $(COMMITS)
 
-promote-sync: ## After a PR merges: drop promoted commits, rebase onto origin/main. [PR=N]
-	$(UV_RUN) promote sync $(if $(PR),--pr $(PR))
+promote-sync: ## After a PR merges: drop promoted commits, rebase onto origin/main. [PR=N] [IN=dir]
+	$(PROMOTE) sync $(if $(PR),--pr $(PR))
+
+##@ Knowledge base (kb/, private repo, Obsidian vault)
+.PHONY: kb-setup kb-list kb-new kb-push
+kb-setup: ## Clone the knowledge base into kb/ and put it on rtran-working. [KB_REPO=owner/name]
+	$(UV_RUN) kb setup --repo "$(KB_REPO)"
+
+kb-list: ## List notes. [TYPE=system|process|project|decision] [STATUS=s] [TAG=t] [REPO=owner/name]
+	@$(UV_RUN) kb list $(if $(TYPE),--type "$(TYPE)") $(if $(STATUS),--status "$(STATUS)") $(if $(TAG),--tag "$(TAG)") $(if $(REPO),--repo "$(REPO)")
+
+kb-new: ## New note from a template. TYPE=system|process|project|decision NAME=kebab-name [TITLE="Title"]
+	@test -n "$(TYPE)" -a -n "$(NAME)" || { echo 'usage: make kb-new TYPE=system NAME=billing-api [TITLE="Billing API"]'; exit 2; }
+	@$(UV_RUN) kb new "$(TYPE)" "$(NAME)" $(if $(TITLE),--title "$(TITLE)")
+
+kb-push: ## Push kb/ commits straight to main (rebases onto origin/main first)
+	@$(UV_RUN) kb push
 
 ##@ Development
 .PHONY: test lint fmt

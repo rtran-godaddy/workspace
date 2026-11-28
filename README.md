@@ -13,7 +13,7 @@ My personal workspace. Every Claude Code session starts from here. It holds my s
 | `src/ws/` | Python tooling |
 | `tests/` | pytest suite |
 | `scripts/` | Thin bash wrappers around git |
-| `docs/` | Workflow notes |
+| `kb/` | Private knowledge base repo / Obsidian vault (gitignored here; `make kb-setup`) |
 | `repos/` | Cloned repos (gitignored) |
 
 ### repos/
@@ -31,6 +31,7 @@ repos/REPO1/worktrees/WORKTREE1  worktree, where changes are made
 | --- | --- |
 | `/checkout-repo` | Clone a repo into `repos/` and/or create a worktree to work in; clean up afterwards |
 | `/promote` | Cherry-pick commits from `rtran-working` into a PR branch for this repo; sync after merge |
+| `/kb` | Look up and write notes in the knowledge base |
 
 ## Commands
 
@@ -45,6 +46,10 @@ Everything runs through make, which calls uv, which runs the Python. Run `make` 
 | `make promote-list` | Commits on `rtran-working` not yet on `origin/main` |
 | `make promote-start NAME=branch COMMITS="sha ..."` | Cherry-pick commits into a PR worktree |
 | `make promote-sync [PR=N]` | After a squash merge: drop promoted commits, rebase onto `origin/main` |
+| `make kb-setup` | Clone the private knowledge base into `kb/` on `rtran-working` |
+| `make kb-list [TYPE=] [STATUS=] [TAG=] [REPO=]` | List knowledge base notes, filtered by front matter |
+| `make kb-new TYPE=system NAME=billing-api [TITLE=...]` | New note from a template |
+| `make kb-push` | Push `kb/` commits straight to `main` (no PRs for the knowledge base) |
 | `make test` / `make lint` / `make fmt` | pytest / ruff check + format check / auto-fix |
 
 `.env` (gitignored) is loaded into `uv run` when it exists. Add dependencies with `uv add`, never pip.

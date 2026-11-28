@@ -1,9 +1,9 @@
-"""Promote commits from the local working branch of this workspace repo to a PR branch.
+"""Promote commits from a working-branch checkout to a PR branch.
 
-The workspace checkout always stays on the working branch (default: rtran-working),
-one commit per change. To get changes onto the remote, cherry-pick the ones
-we're sure of into a worktree under repos/workspace/worktrees/<name>, then push
-and open a PR from there.
+A working checkout (the workspace repo itself, or kb/) always stays on its
+working branch (default: rtran-working), one commit per change. To get changes
+onto the remote, cherry-pick the ones we're sure of into a worktree under
+repos/<repo>/worktrees/<name>, then push and open a PR from there.
 
 Usage (run through uv, normally via make: `make promote-list`, etc.):
   promote list
@@ -18,6 +18,7 @@ Usage (run through uv, normally via make: `make promote-list`, etc.):
       commits at refs/pull/N/head), and rebase the rest onto origin/main.
 
 Options:
+  --checkout PATH         the working checkout (default: the workspace root)
   --working-branch NAME   working branch (default: rtran-working)
 """
 
@@ -34,9 +35,12 @@ WORKSPACE = Path(os.environ.get("WS_ROOT") or Path(__file__).resolve().parents[3
 DEFAULT_WORKING_BRANCH = "rtran-working"
 UPSTREAM = "origin/main"
 
+# The working checkout being promoted from; set from --checkout in main().
+CHECKOUT = WORKSPACE
 
-def git(*args: str, cwd: Path = WORKSPACE, check: bool = True) -> str:
-    result = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True)
+
+def git(*args: str, cwd: Path | None = None, check: bool = True) -> str:
+    result = subprocess.run(["git", *args], cwd=cwd or CHECKOUT, text=True, capture_output=True)
     if check and result.returncode != 0:
         sys.stderr.write(result.stderr)
         raise SystemExit(f"error: git {' '.join(args)} failed")
@@ -47,7 +51,7 @@ def die(msg: str) -> None:
     raise SystemExit(f"error: {msg}")
 
 
-def unpromoted(base: str, branch: str, cwd: Path = WORKSPACE) -> list[str]:
+def unpromoted(base: str, branch: str, cwd: Path | None = None) -> list[str]:
     """SHAs on `branch` with no patch-equivalent on `base`, oldest first."""
     out = git("cherry", base, branch, cwd=cwd)
     return [line[2:] for line in out.splitlines() if line.startswith("+ ")]
@@ -89,7 +93,7 @@ def cmd_start(args: argparse.Namespace) -> None:
         die(f"{wt} has uncommitted changes; resolve them first")
 
     # Bring the working branch's objects into the clone.
-    git("fetch", "--quiet", str(WORKSPACE), f"refs/heads/{wb}", cwd=wt)
+    git("fetch", "--quiet", str(CHECKOUT), f"refs/heads/{wb}", cwd=wt)
 
     # Skip anything already in the PR branch (e.g. re-running to add more commits).
     head = git("rev-parse", "HEAD", cwd=wt)
@@ -122,13 +126,13 @@ def patch_ids(*rev_args: str) -> dict[str, str]:
     """Map patch-id -> commit for the non-merge commits selected by rev_args."""
     log = subprocess.run(
         ["git", "log", "-p", "--no-merges", "--format=commit %H", *rev_args],
-        cwd=WORKSPACE,
+        cwd=CHECKOUT,
         capture_output=True,
         check=True,
     )
     out = subprocess.run(
         ["git", "patch-id", "--stable"],
-        cwd=WORKSPACE,
+        cwd=CHECKOUT,
         input=log.stdout,
         capture_output=True,
         check=True,
@@ -154,7 +158,7 @@ def merged_prs() -> list[str]:
             "--jq",
             ".[].number",
         ],
-        cwd=WORKSPACE,
+        cwd=CHECKOUT,
         text=True,
         capture_output=True,
     )
@@ -175,9 +179,9 @@ def cmd_sync(args: argparse.Namespace) -> None:
     """
     wb = args.working_branch
     if git("branch", "--show-current") != wb:
-        die(f"workspace is not on {wb}")
+        die(f"{CHECKOUT} is not on {wb}")
     if git("status", "--porcelain", "--untracked-files=no"):
-        die("workspace has uncommitted changes; commit or stash first")
+        die(f"{CHECKOUT} has uncommitted changes; commit or stash first")
     git("fetch", "--quiet", "origin")
 
     prs = args.pr or merged_prs()
@@ -204,7 +208,7 @@ def cmd_sync(args: argparse.Namespace) -> None:
     }
     result = subprocess.run(
         ["git", "rebase", "-i", "--empty=drop", UPSTREAM],
-        cwd=WORKSPACE,
+        cwd=CHECKOUT,
         text=True,
         capture_output=True,
         env=env,
@@ -246,6 +250,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
+    parser.add_argument("--checkout", type=Path, default=WORKSPACE)
     parser.add_argument("--working-branch", default=DEFAULT_WORKING_BRANCH)
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list").set_defaults(func=cmd_list)
@@ -262,6 +267,10 @@ def main() -> None:
     )
     sync.set_defaults(func=cmd_sync)
     args = parser.parse_args()
+    global CHECKOUT
+    CHECKOUT = args.checkout.resolve()
+    if not (CHECKOUT / ".git").exists():
+        die(f"{CHECKOUT} is not a git checkout")
     args.func(args)
 
 

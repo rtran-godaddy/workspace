@@ -1,6 +1,8 @@
 # Personal workspace
 
-Every Claude session starts here. This repo holds my shared tooling: skills, scripts, and workflow docs. All the other repos I work on live under `repos/`.
+Every Claude session starts here. This repo holds my shared tooling: skills, scripts, and the docs for using them. All the other repos I work on live under `repos/`. Knowledge about the systems I build lives in `kb/`.
+
+**This repo is public.** Only generic tooling goes in it. Anything about specific systems, employers, internal processes, hosts, or plans goes in `kb/` (a private repo). Never commit secrets anywhere.
 
 ## Layout
 
@@ -11,7 +13,7 @@ pyproject.toml      uv project (deps, entry points, pytest/ruff config); uv.lock
 src/ws/             Python tooling (the `ws` package)
 tests/              pytest suite, mirroring src/ws/ (tests/<area>/test_<module>.py)
 scripts/            thin bash wrappers around git (called by make)
-docs/               workflow notes
+kb/                 private knowledge base repo / Obsidian vault (gitignored here; see below)
 repos/              cloned repos (gitignored, never committed here)
   <name>/           main checkout, default branch only
     worktrees/
@@ -23,8 +25,15 @@ repos/              cloned repos (gitignored, never committed here)
 - `repos/<name>/` stays on the default branch with no local edits. Use it only for reading. `make checkout` fast-forwards it.
 - All changes happen in a worktree at `repos/<name>/worktrees/<worktree>/`. Create one with the `checkout-repo` skill (`make checkout REPO=<repo> WT=<worktree>`). Don't run `git clone` or `git worktree add` by hand.
 - Run git, builds, and tests for a task from inside that task's worktree. Each repo under `repos/` has its own conventions, so read its CLAUDE.md/README before changing it.
+- Before working on a repo, check the knowledge base for notes on it (`make kb-list REPO=owner/name`, see the `kb` skill).
 - Nothing under `repos/` is committed to this workspace repo.
 - Remove finished worktrees with `make remove-worktree`, after confirming with me.
+
+## Knowledge base (kb/)
+
+- `kb/` is a checkout of the private `kb` repo and an Obsidian vault: system docs, processes/runbooks, planned code projects, and decisions. It's for coding work; personal and day-to-day notes go in Notion. Set it up with `make kb-setup`.
+- Use the `kb` skill to look things up (`make kb-list`, grep) and to write back durable knowledge (`make kb-new`). `kb/CLAUDE.md` has the note conventions.
+- `kb/` stays on `rtran-working` with one commit per change, like this repo, but it has no PRs: `make kb-push` pushes its commits straight to `main`. Push after each commit.
 
 ## Changing this workspace repo
 
