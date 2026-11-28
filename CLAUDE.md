@@ -1,6 +1,6 @@
 # Personal workspace
 
-Every Claude session starts here. This repo holds my shared tooling: skills, scripts, and workflow docs. All the other repos I work on live under `repos/`. Knowledge about the systems I build lives in `kb/`.
+Every Claude session starts here. This repo holds my shared tooling: skills, scripts, and the docs for using them. All the other repos I work on live under `repos/`. Knowledge about the systems I build lives in `kb/`.
 
 **This repo is public.** Only generic tooling goes in it. Anything about specific systems, employers, internal processes, hosts, or plans goes in `kb/` (a private repo). Never commit secrets anywhere.
 
@@ -13,7 +13,6 @@ pyproject.toml      uv project (deps, entry points, pytest/ruff config); uv.lock
 src/ws/             Python tooling (the `ws` package)
 tests/              pytest suite, mirroring src/ws/ (tests/<area>/test_<module>.py)
 scripts/            thin bash wrappers around git (called by make)
-docs/               workflow notes (generic only; this repo is public)
 kb/                 private knowledge base repo / Obsidian vault (gitignored here; see below)
 repos/              cloned repos (gitignored, never committed here)
   <name>/           main checkout, default branch only

@@ -13,7 +13,6 @@ My personal workspace. Every Claude Code session starts from here. It holds my s
 | `src/ws/` | Python tooling |
 | `tests/` | pytest suite |
 | `scripts/` | Thin bash wrappers around git |
-| `docs/` | Workflow notes |
 | `kb/` | Private knowledge base repo / Obsidian vault (gitignored here; `make kb-setup`) |
 | `repos/` | Cloned repos (gitignored) |
 
