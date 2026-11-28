@@ -13,9 +13,10 @@ Usage:
       Create/update repos/<repo>/worktrees/<worktree-name> (branch <worktree-name>
       from origin/main) and cherry-pick the commits into it in working-branch
       order. Commits already in that branch are skipped. Prints the worktree path.
-  scripts/promote.py sync
-      Fetch origin and rebase the working branch onto origin/main. Commits that
-      merged upstream drop out automatically, leaving only unpromoted work.
+  scripts/promote.py sync [--pr N]...
+      After PRs merge (squash merges are expected): fetch origin, drop working
+      commits that went out in merged PRs (matched against each PR's original
+      commits at refs/pull/N/head), and rebase the rest onto origin/main.
 
 Options:
   --working-branch NAME   working branch (default: rtran-working)
@@ -24,6 +25,7 @@ Options:
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -110,25 +112,96 @@ def cmd_start(args: argparse.Namespace) -> None:
     print(wt)
 
 
+PR_REF_PREFIX = "refs/promote/pr"
+
+
+def patch_ids(*rev_args: str) -> dict[str, str]:
+    """Map patch-id -> commit for the non-merge commits selected by rev_args."""
+    log = subprocess.run(
+        ["git", "log", "-p", "--no-merges", "--format=commit %H", *rev_args],
+        cwd=WORKSPACE, capture_output=True, check=True,
+    )
+    out = subprocess.run(
+        ["git", "patch-id", "--stable"], cwd=WORKSPACE, input=log.stdout,
+        capture_output=True, check=True, text=False,
+    ).stdout.decode()
+    return dict(line.split() for line in out.splitlines() if line.strip())
+
+
+def merged_prs() -> list[str]:
+    out = subprocess.run(
+        ["gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "1000",
+         "--json", "number", "--jq", ".[].number"],
+        cwd=WORKSPACE, text=True, capture_output=True,
+    )
+    if out.returncode != 0:
+        sys.stderr.write(out.stderr)
+        die("could not list merged PRs with gh (pass --pr N to name them yourself)")
+    return out.stdout.split()
+
+
 def cmd_sync(args: argparse.Namespace) -> None:
+    """Rebase the working branch onto origin/main, dropping promoted commits.
+
+    PRs are squash-merged, so the commits on main don't match the working
+    branch's commits. GitHub keeps each PR's original (cherry-picked) commits at
+    refs/pull/N/head, and those have the same patch-ids as the working-branch
+    commits they came from. So: fetch the merged PRs' heads, drop working commits
+    whose patch-id appears in them, and rebase the rest onto origin/main.
+    """
     wb = args.working_branch
     if git("branch", "--show-current") != wb:
         die(f"workspace is not on {wb}")
     if git("status", "--porcelain", "--untracked-files=no"):
         die("workspace has uncommitted changes; commit or stash first")
     git("fetch", "--quiet", "origin")
-    before = int(git("rev-list", "--count", f"{UPSTREAM}..{wb}"))
-    result = subprocess.run(["git", "rebase", UPSTREAM], cwd=WORKSPACE, text=True,
-                            capture_output=True)
+
+    prs = args.pr or merged_prs()
+    pr_refs = [f"{PR_REF_PREFIX}/{n}" for n in prs]
+    if prs:
+        git("fetch", "--quiet", "--force", "origin",
+            *[f"refs/pull/{n}/head:{PR_REF_PREFIX}/{n}" for n in prs])
+
+    base = git("merge-base", wb, UPSTREAM)
+    mine = patch_ids(f"{base}..{wb}")  # patch-id -> working commit
+    promoted = patch_ids(*pr_refs, "--not", UPSTREAM) if pr_refs else {}
+    drop = sorted(sha for pid, sha in mine.items() if pid in promoted)
+    before = len(mine)
+
+    env = {**os.environ,
+           "GIT_SEQUENCE_EDITOR": f'"{sys.executable}" "{Path(__file__).resolve()}" _drop-todo',
+           "PROMOTE_DROP": " ".join(drop)}
+    result = subprocess.run(
+        ["git", "rebase", "-i", "--empty=drop", UPSTREAM],
+        cwd=WORKSPACE, text=True, capture_output=True, env=env,
+    )
     if result.returncode != 0:
         sys.stderr.write(result.stdout + result.stderr)
-        die("rebase stopped on a conflict; resolve it, then `git rebase --continue`")
+        die("rebase stopped on a conflict; resolve it, then `git rebase --continue` "
+            "(or `git rebase --abort` to go back)")
     after = int(git("rev-list", "--count", f"{UPSTREAM}..{wb}"))
     print(f"{wb} rebased onto {UPSTREAM}: {before - after} commit(s) now upstream, "
           f"{after} still unpromoted.")
 
 
+def drop_todo(todo_path: str) -> None:
+    """GIT_SEQUENCE_EDITOR hook: turn `pick <sha>` into `drop <sha>` for PROMOTE_DROP."""
+    drop = os.environ.get("PROMOTE_DROP", "").split()
+    path = Path(todo_path)
+    lines = []
+    for line in path.read_text().splitlines(keepends=True):
+        parts = line.split(maxsplit=2)
+        if len(parts) >= 2 and parts[0] in ("pick", "p") and any(
+                full.startswith(parts[1]) for full in drop):
+            line = "drop " + line.split(maxsplit=1)[1]
+        lines.append(line)
+    path.write_text("".join(lines))
+
+
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "_drop-todo":
+        drop_todo(sys.argv[2])
+        return
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--working-branch", default=DEFAULT_WORKING_BRANCH)
@@ -138,7 +211,10 @@ def main() -> None:
     start.add_argument("name", help="worktree and branch name")
     start.add_argument("commits", nargs="+", help="commits from the working branch")
     start.set_defaults(func=cmd_start)
-    sub.add_parser("sync").set_defaults(func=cmd_sync)
+    sync = sub.add_parser("sync")
+    sync.add_argument("--pr", action="append", metavar="N",
+                      help="merged PR number to sync against (repeatable; default: all merged PRs via gh)")
+    sync.set_defaults(func=cmd_sync)
     args = parser.parse_args()
     args.func(args)
 
