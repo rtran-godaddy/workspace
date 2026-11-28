@@ -29,8 +29,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-# src/ws/promote.py -> workspace root. WS_ROOT overrides it (used by tests).
-WORKSPACE = Path(os.environ.get("WS_ROOT") or Path(__file__).resolve().parents[2])
+# src/ws/git/promote.py -> workspace root. WS_ROOT overrides it (used by tests).
+WORKSPACE = Path(os.environ.get("WS_ROOT") or Path(__file__).resolve().parents[3])
 DEFAULT_WORKING_BRANCH = "rtran-working"
 UPSTREAM = "origin/main"
 
@@ -199,7 +199,7 @@ def cmd_sync(args: argparse.Namespace) -> None:
 
     env = {
         **os.environ,
-        "GIT_SEQUENCE_EDITOR": f'"{sys.executable}" -m ws.promote _drop-todo',
+        "GIT_SEQUENCE_EDITOR": f'"{sys.executable}" -m ws.git.promote _drop-todo',
         "PROMOTE_DROP": " ".join(drop),
     }
     result = subprocess.run(

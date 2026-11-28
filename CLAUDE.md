@@ -40,11 +40,11 @@ This repo is the exception to the worktree flow above:
 - Run every repeatable process as a make target (`make help` lists them). Make calls `uv run ...`, which runs the Python in `src/ws/` (or a thin bash wrapper in `scripts/`).
 - uv owns the environment: dependencies go in `pyproject.toml` (`uv add <pkg>`, or `uv add --dev <pkg>` for dev tools) and are pinned in `uv.lock`. Never use pip, requirements.txt or a hand-made venv. `make setup` (`uv sync`) builds `.venv`.
 - Secrets and local settings go in `.env` (gitignored). Make passes it to `uv run --env-file .env` when it exists.
-- Running Python directly, e.g. `uv run python -m ws.promote ...` or `uv run pytest -k ...`, is for testing and debugging only. A command that becomes routine gets a make target.
+- Running Python directly, e.g. `uv run python -m ws.git.promote ...` or `uv run pytest -k ...`, is for testing and debugging only. A command that becomes routine gets a make target.
 - Before promoting, run `make lint` and `make test`. Use `make fmt` to fix formatting.
 
 ## Adding to the workspace
 
 - New skill: `.claude/skills/<skill-name>/SKILL.md`.
-- New command: put the code in a module in `src/ws/`, add a `[project.scripts]` entry point in `pyproject.toml` if it's a CLI, add tests in `tests/`, and expose it through a make target with a `## description` (it then shows up in `make help`). List it in README.md.
+- New command: put the code in a module under the subpackage for its area, `src/ws/<area>/` (e.g. `ws/git/` for git workflows; create a new area when none fits), add a `[project.scripts]` entry point in `pyproject.toml` if it's a CLI, add tests in `tests/`, and expose it through a make target with a `## description` (it then shows up in `make help`). List it in README.md.
 - Language: write new tooling in Python. Rust may be added later. Bash is OK only for thin wrappers that are mostly git/CLI calls (like `scripts/checkout-repo.sh` / `scripts/remove-worktree.sh`). Once a bash script grows real logic, rewrite it in Python.

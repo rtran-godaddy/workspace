@@ -1,4 +1,4 @@
-"""Tests for ws.promote against throwaway git repos (no network)."""
+"""Tests for ws.git.promote against throwaway git repos (no network)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from ws.promote import drop_todo
+from ws.git.promote import drop_todo
 
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "t",
@@ -38,7 +38,7 @@ def commit_file(repo: Path, name: str) -> str:
 def promote(ws: Path, *args: str) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, **GIT_ENV, "WS_ROOT": str(ws)}
     return subprocess.run(
-        [sys.executable, "-m", "ws.promote", *args],
+        [sys.executable, "-m", "ws.git.promote", *args],
         cwd=ws,
         env=env,
         text=True,
