@@ -40,11 +40,11 @@ The workspace checkout stays on `rtran-working`, with one commit per change. `ma
    gh pr create --base main --fill   # or write a title/body
    ```
 
-6. **After it merges**, sync the working branch and clean up:
+6. **After it merges** (the repo only allows squash merges), sync the working branch and clean up:
 
    ```bash
-   scripts/promote.py sync                                         # rebase rtran-working onto origin/main
-   scripts/remove-worktree.sh workspace <name> --delete-branch
+   scripts/promote.py sync                                                # drop promoted commits, rebase onto origin/main
+   scripts/remove-worktree.sh workspace <name> --delete-branch --force   # --force: a squash merge doesn't count as "merged" locally
    ```
 
-   `sync` drops the promoted commits automatically, because their patches are now upstream. If the PR was squash-merged from several commits, the patches won't match. The rebase may then conflict or keep duplicates, so drop those commits by hand. This is why the repo should allow merge or rebase merges, not squash only.
+   A squash commit on `main` doesn't match the separate commits on `rtran-working`. So `sync` fetches every merged PR's original commits (`refs/pull/N/head`, which GitHub keeps), drops the working commits with the same patch, and rebases the rest onto `origin/main`. Pass `--pr N` to limit it to specific PRs. If the rebase still conflicts, the usual cause is a promoted commit that was edited in the PR before merging. Show the user, and either resolve it or `git rebase --abort`.

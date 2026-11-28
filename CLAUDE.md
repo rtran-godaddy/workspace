@@ -29,7 +29,7 @@ This repo is the exception to the worktree flow above:
 - This checkout always stays on the local branch `rtran-working`. Never switch it to `main`, and never commit to `main` here.
 - Make each change as its own commit on `rtran-working`, small and self-contained, with a clear message, so it can be cherry-picked on its own. Don't batch unrelated changes into one commit.
 - `rtran-working` is local only and always the newest state. The remote `main` only gets commits we're sure of, through PRs.
-- To promote commits, use the `promote` skill (`scripts/promote.py`). It cherry-picks the chosen commits into `repos/workspace/worktrees/<name>` (a clone of this repo), and from there we push and open a PR. After the PR merges, `scripts/promote.py sync` rebases `rtran-working` onto `origin/main`.
+- To promote commits, use the `promote` skill (`scripts/promote.py`). It cherry-picks the chosen commits into `repos/workspace/worktrees/<name>` (a clone of this repo), and from there we push and open a PR. PRs are squash-merged. After a merge, `scripts/promote.py sync` drops the promoted commits from `rtran-working` and rebases the rest onto `origin/main`.
 
 ## Adding to the workspace
 

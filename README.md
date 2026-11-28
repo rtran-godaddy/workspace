@@ -44,7 +44,7 @@ The local checkout stays on `rtran-working`, with one commit per change. `main` 
 scripts/promote.py list                         # what isn't on origin/main yet
 scripts/promote.py start add-foo abc123 def456  # cherry-pick into repos/workspace/worktrees/add-foo
 cd repos/workspace/worktrees/add-foo && git push -u origin add-foo && gh pr create --fill
-scripts/promote.py sync                         # after merge: rebase rtran-working onto origin/main
+scripts/promote.py sync                         # after squash merge: drop promoted commits, rebase onto origin/main
 ```
 
 ## Typical flow
