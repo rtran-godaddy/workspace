@@ -8,7 +8,11 @@ My personal workspace. Every Claude Code session starts from here. It holds my s
 | --- | --- |
 | `CLAUDE.md` | Instructions Claude loads in every session |
 | `.claude/skills/` | Workspace skills / slash commands |
-| `scripts/` | Helper scripts |
+| `Makefile` | Every repeatable command (`make help`) |
+| `pyproject.toml`, `uv.lock` | uv project: Python version, dependencies, entry points, tool config |
+| `src/ws/` | Python tooling |
+| `tests/` | pytest suite |
+| `scripts/` | Thin bash wrappers around git |
 | `docs/` | Workflow notes |
 | `repos/` | Cloned repos (gitignored) |
 
@@ -28,30 +32,39 @@ repos/REPO1/worktrees/WORKTREE1  worktree, where changes are made
 | `/checkout-repo` | Clone a repo into `repos/` and/or create a worktree to work in; clean up afterwards |
 | `/promote` | Cherry-pick commits from `rtran-working` into a PR branch for this repo; sync after merge |
 
-## Scripts
+## Commands
 
-| Script | Usage |
+Everything runs through make, which calls uv, which runs the Python. Run `make` for the full list.
+
+| Target | What it does |
 | --- | --- |
-| `scripts/checkout-repo.sh` | `<owner/repo\|url> [worktree] [--branch B] [--base REF]`: clone or update the main checkout, optionally create a worktree. Prints the path to work in. |
-| `scripts/remove-worktree.sh` | `<name> <worktree> [--delete-branch] [--force]`: remove a worktree. |
-| `scripts/promote.py` | `list` / `start <name> <commit>...` / `sync`: promote working-branch commits to a PR branch. |
+| `make setup` | Build `.venv` from `uv.lock` (`uv sync`) |
+| `make checkout REPO=owner/name [WT=name] [BRANCH=b] [BASE=ref]` | Clone or update `repos/<name>`, optionally create a worktree |
+| `make remove-worktree REPO=name WT=name [DELETE_BRANCH=1] [FORCE=1]` | Remove a worktree |
+| `make worktrees` | List repos and their worktrees |
+| `make promote-list` | Commits on `rtran-working` not yet on `origin/main` |
+| `make promote-start NAME=branch COMMITS="sha ..."` | Cherry-pick commits into a PR worktree |
+| `make promote-sync [PR=N]` | After a squash merge: drop promoted commits, rebase onto `origin/main` |
+| `make test` / `make lint` / `make fmt` | pytest / ruff check + format check / auto-fix |
+
+`.env` (gitignored) is loaded into `uv run` when it exists. Add dependencies with `uv add`, never pip.
 
 ## Working on this repo
 
 The local checkout stays on `rtran-working`, with one commit per change. `main` changes only through PRs:
 
 ```bash
-scripts/promote.py list                         # what isn't on origin/main yet
-scripts/promote.py start add-foo abc123 def456  # cherry-pick into repos/workspace/worktrees/add-foo
-cd repos/workspace/worktrees/add-foo && git push -u origin add-foo && gh pr create --fill
-scripts/promote.py sync                         # after squash merge: drop promoted commits, rebase onto origin/main
+make promote-list                                    # what isn't on origin/main yet
+make promote-start NAME=add-foo COMMITS="abc123 def456"   # cherry-pick into repos/workspace/worktrees/add-foo
+cd repos/workspace/worktrees/add-foo && make setup test && git push -u origin add-foo && gh pr create --fill
+make promote-sync                                    # after squash merge: drop promoted commits, rebase onto origin/main
 ```
 
 ## Typical flow
 
 ```bash
-scripts/checkout-repo.sh someorg/api                 # clone / update main checkout
-scripts/checkout-repo.sh someorg/api fix-auth        # new branch fix-auth in a worktree
+make checkout REPO=someorg/api                       # clone / update main checkout
+make checkout REPO=someorg/api WT=fix-auth           # new branch fix-auth in a worktree
 cd repos/api/worktrees/fix-auth                      # ... work, commit, push, PR ...
-scripts/remove-worktree.sh api fix-auth --delete-branch
+make remove-worktree REPO=api WT=fix-auth DELETE_BRANCH=1
 ```

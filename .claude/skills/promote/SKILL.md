@@ -15,7 +15,7 @@ The workspace checkout stays on `rtran-working`, with one commit per change. `ma
 1. **See what's unpromoted:**
 
    ```bash
-   scripts/promote.py list
+   make promote-list
    ```
 
    Show the list to the user. If they haven't said which commits to promote, ask them. Don't assume "all".
@@ -25,12 +25,12 @@ The workspace checkout stays on `rtran-working`, with one commit per change. `ma
 3. **Cherry-pick into the worktree:**
 
    ```bash
-   scripts/promote.py start <name> <sha> [<sha>...]
+   make promote-start NAME=<name> COMMITS="<sha> [<sha>...]"
    ```
 
    The commits are applied in working-branch order on a branch from `origin/main`. Re-running with the same name adds more commits and skips ones already applied. If a commit conflicts, the script stops with the worktree mid-cherry-pick. Resolve it there or report it to the user.
 
-4. **Check the result** in the worktree (the last line printed). Look at `git log --oneline origin/main..` and run any relevant scripts or tests. The point is that main only receives work that's known to work.
+4. **Check the result** in the worktree (the last line printed). Look at `git log --oneline origin/main..`, then run `make setup lint test` there. The worktree is its own clone with its own `.venv`, so this tests exactly what the PR contains. The point is that main only receives work that's known to work.
 
 5. **Push and open the PR.** Confirm with the user first, since this is outward-facing:
 
@@ -43,8 +43,8 @@ The workspace checkout stays on `rtran-working`, with one commit per change. `ma
 6. **After it merges** (the repo only allows squash merges), sync the working branch and clean up:
 
    ```bash
-   scripts/promote.py sync                                                # drop promoted commits, rebase onto origin/main
-   scripts/remove-worktree.sh workspace <name> --delete-branch --force   # --force: a squash merge doesn't count as "merged" locally
+   make promote-sync                                                     # drop promoted commits, rebase onto origin/main
+   make remove-worktree REPO=workspace WT=<name> DELETE_BRANCH=1 FORCE=1   # FORCE: a squash merge doesn't count as "merged" locally
    ```
 
-   A squash commit on `main` doesn't match the separate commits on `rtran-working`. So `sync` fetches every merged PR's original commits (`refs/pull/N/head`, which GitHub keeps), drops the working commits with the same patch, and rebases the rest onto `origin/main`. Pass `--pr N` to limit it to specific PRs. If the rebase still conflicts, the usual cause is a promoted commit that was edited in the PR before merging. Show the user, and either resolve it or `git rebase --abort`.
+   A squash commit on `main` doesn't match the separate commits on `rtran-working`. So `sync` fetches every merged PR's original commits (`refs/pull/N/head`, which GitHub keeps), drops the working commits with the same patch, and rebases the rest onto `origin/main`. Pass `PR=N` to limit it to specific PRs. If the rebase still conflicts, the usual cause is a promoted commit that was edited in the PR before merging. Show the user, and either resolve it or `git rebase --abort`.
