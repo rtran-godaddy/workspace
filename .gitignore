@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Workspace: cloned repos live here and are never committed
+repos/*
+!repos/.gitkeep
