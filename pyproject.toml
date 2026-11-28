@@ -4,10 +4,13 @@ version = "0.1.0"
 description = "Personal workspace tooling (repo checkout, worktrees, promote flow)."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pyyaml>=6.0.4",
+]
 
 [project.scripts]
 promote = "ws.git.promote:main"
+kb = "ws.kb.notes:main"
 
 [dependency-groups]
 dev = [
