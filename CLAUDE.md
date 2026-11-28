@@ -34,7 +34,7 @@ repos/              cloned repos (gitignored, never committed here)
 - Each repo's own Makefile is the source of truth for its commands and works standalone (`cd` into a checkout and run `make`).
 - From the workspace root, `make run REPO=<name> CMD="..."` runs a command in that repo's own uv environment (`repo-run`, `src/ws/repos/run.py`). It defaults to the main checkout (read-only, `uv run --frozen`). `WT=<worktree>` targets a worktree, which is for testing work in progress.
 - A repo can ship `ws.mk` with shortcut targets that call `$(call repo_run,<name>,<command>)`. The workspace includes it only for repos listed in `WS_INCLUDE_REPOS` in `local.mk` (gitignored), because an included makefile runs code on every `make` call. Never allowlist a repo you don't control. Repo-specific targets go in that repo's `ws.mk`, never in this public Makefile.
-- Secrets for a repo go in `repos/<name>/.env`. Every checkout of that repo uses it unless the checkout has its own `.env`.
+- All credentials live in one place: the workspace `.env`. Don't create `.env` files under `repos/`. `repo_run` loads the workspace `.env` only for allowlisted repos (`WS_INCLUDE_REPOS`). Other repos run with no env file, so third-party code never sees secrets. Name variables after their service (`NOTION_TOKEN`, not `TOKEN`), since every allowlisted repo sees all of them.
 
 ## Knowledge base (kb/)
 
@@ -55,7 +55,7 @@ This repo is the exception to the worktree flow above:
 
 - Run every repeatable process as a make target (`make help` lists them). Make calls `uv run ...`, which runs the Python in `src/ws/` (or a thin bash wrapper in `scripts/`).
 - uv owns the environment: dependencies go in `pyproject.toml` (`uv add <pkg>`, or `uv add --dev <pkg>` for dev tools) and are pinned in `uv.lock`. Never use pip, requirements.txt or a hand-made venv. `make setup` (`uv sync`) builds `.venv`.
-- Secrets and local settings go in `.env` (gitignored). Make passes it to `uv run --env-file .env` when it exists.
+- Secrets and local settings go in `.env` (gitignored), the only credentials file in the workspace. Make passes it to `uv run --env-file .env` when it exists. Use plain `KEY=value` lines (uv's parser rejects uppercase `EXPORT`).
 - Running Python directly, e.g. `uv run python -m ws.git.promote ...` or `uv run pytest -k ...`, is for testing and debugging only. A command that becomes routine gets a make target.
 - Before promoting, run `make lint` and `make test`. Use `make fmt` to fix formatting.
 

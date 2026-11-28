@@ -19,8 +19,9 @@ WS_INCLUDE_REPOS ?=
 
 # Run a command in a repo's own uv environment: $(call repo_run,<name>,<command>).
 # Main checkout by default; WT=<worktree> on the command line targets a worktree (testing).
-# Plain `uv run` here (not UV_RUN), so the workspace .env never reaches the repo.
-repo_run = uv run --quiet repo-run $(1) $(if $(WT),--wt "$(WT)") -- $(2)
+# The workspace .env (the one place credentials live) is loaded only for allowlisted repos.
+repo_run = uv run --quiet repo-run $(strip $(1)) $(if $(WT),--wt "$(WT)") \
+	$(if $(filter $(strip $(1)),$(WS_INCLUDE_REPOS)),--with-env) -- $(2)
 
 # Working checkout for promote targets: the workspace by default, IN=<dir> for another working-branch checkout.
 PROMOTE := $(UV_RUN) promote --checkout $(if $(IN),$(IN),.)
@@ -46,7 +47,7 @@ worktrees: ## List every repo under repos/ and its worktrees
 .PHONY: run
 run: ## Run a command in a repo's uv env. REPO=name CMD="..." [WT=name]
 	$(if $(and $(REPO),$(CMD)),,$(error usage: make run REPO=name CMD="cmd args" [WT=name]))
-	@$(call repo_run,"$(REPO)",$(CMD))
+	@$(call repo_run,$(REPO),$(CMD))
 
 ##@ Promote (rtran-working -> PR -> squash merge)
 .PHONY: promote-list promote-start promote-sync

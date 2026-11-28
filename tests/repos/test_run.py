@@ -20,8 +20,8 @@ def write(path: Path, text: str) -> Path:
 
 @pytest.fixture
 def ws(tmp_path: Path) -> Path:
-    """A fake workspace with repos/demo (main checkout + worktree wip), no uv project."""
-    write(tmp_path / "repos" / "demo" / ".env", "WHERE=root\n")
+    """A fake workspace with a .env and repos/demo (main checkout + worktree wip), no uv project."""
+    write(tmp_path / ".env", "WHERE=workspace\n")
     (tmp_path / "repos" / "demo" / "worktrees" / "wip").mkdir(parents=True)
     return tmp_path
 
@@ -38,24 +38,27 @@ def repo_run(ws: Path, *args: str, **env: str) -> subprocess.CompletedProcess[st
 SHOW = ["sh", "-c", 'echo "$PWD|$WHERE|${MAKEFLAGS-unset}|${VIRTUAL_ENV-unset}"']
 
 
-def test_runs_in_main_checkout_with_repo_env(ws):
-    out = repo_run(ws, "demo", "--", *SHOW, MAKEFLAGS="REPO=demo", VIRTUAL_ENV="/elsewhere")
+def test_runs_in_main_checkout_with_workspace_env(ws):
+    out = repo_run(
+        ws, "demo", "--with-env", "--", *SHOW, MAKEFLAGS="REPO=demo", VIRTUAL_ENV="/elsewhere"
+    )
     assert out.returncode == 0, out.stderr
     pwd, where, makeflags, venv = out.stdout.strip().split("|")
-    assert (pwd, where, makeflags) == (str(ws / "repos" / "demo"), "root", "unset")
+    assert (pwd, where, makeflags) == (str(ws / "repos" / "demo"), "workspace", "unset")
     assert venv != "/elsewhere" and not venv.startswith(str(WORKSPACE))
     assert "demo main checkout" in out.stderr
 
 
-def test_worktree_falls_back_to_repo_env_then_prefers_its_own(ws):
+def test_worktree_gets_workspace_env_and_untrusted_gets_none(ws):
     wt = ws / "repos" / "demo" / "worktrees" / "wip"
-    out = repo_run(ws, "demo", "--wt", "wip", "--", *SHOW)
+    out = repo_run(ws, "demo", "--wt", "wip", "--with-env", "--", *SHOW)
     assert out.returncode == 0, out.stderr
-    assert out.stdout.strip().split("|")[:2] == [str(wt), "root"]
+    assert out.stdout.strip().split("|")[:2] == [str(wt), "workspace"]
 
-    write(wt / ".env", "WHERE=worktree\n")
-    out = repo_run(ws, "demo", "--wt", "wip", "--", *SHOW)
-    assert out.stdout.strip().split("|")[1] == "worktree"
+    # Without --with-env (repo not allowlisted) no env file is loaded, even a repo-local one.
+    write(ws / "repos" / "demo" / ".env", "WHERE=repo\n")
+    out = repo_run(ws, "demo", "--", *SHOW)
+    assert out.stdout.strip().split("|")[1] == ""
 
 
 def test_uv_flags(ws, monkeypatch):
@@ -107,9 +110,14 @@ def test_only_allowlisted_ws_mk_is_included(ws):
     assert make(ws, "demo-hi").stdout.strip() == "hi"
 
 
-def test_repo_run_helper_passes_worktree(ws):
+def test_repo_run_helper_passes_worktree_and_env_only_for_allowlisted(ws):
     write(ws / "local.mk", "WS_INCLUDE_REPOS := demo\n")
     write(ws / "repos" / "demo" / "ws.mk", "demo-x:\n\t$(call repo_run,demo,echo hi)\n")
-    dry = make(ws, "-n", "demo-x", "WT=wip").stdout
-    assert 'repo-run demo --wt "wip" -- echo hi' in dry
+    dry = " ".join(make(ws, "-n", "demo-x", "WT=wip").stdout.split())
+    assert 'repo-run demo --wt "wip" --with-env -- echo hi' in dry
     assert "--wt" not in make(ws, "-n", "demo-x").stdout
+
+    (ws / "repos" / "other").mkdir()
+    dry = make(ws, "-n", "run", "REPO=other", "CMD=echo hi").stdout
+    assert "repo-run other" in dry and "--with-env" not in dry
+    assert "--with-env" in make(ws, "-n", "run", "REPO=demo", "CMD=echo hi").stdout
