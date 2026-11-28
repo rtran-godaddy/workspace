@@ -26,6 +26,7 @@ repos/REPO1/worktrees/WORKTREE1  worktree, where changes are made
 | Skill | What it does |
 | --- | --- |
 | `/checkout-repo` | Clone a repo into `repos/` and/or create a worktree to work in; clean up afterwards |
+| `/promote` | Cherry-pick commits from `rtran-working` into a PR branch for this repo; sync after merge |
 
 ## Scripts
 
@@ -33,6 +34,18 @@ repos/REPO1/worktrees/WORKTREE1  worktree, where changes are made
 | --- | --- |
 | `scripts/checkout-repo.sh` | `<owner/repo\|url> [worktree] [--branch B] [--base REF]`: clone or update the main checkout, optionally create a worktree. Prints the path to work in. |
 | `scripts/remove-worktree.sh` | `<name> <worktree> [--delete-branch] [--force]`: remove a worktree. |
+| `scripts/promote.py` | `list` / `start <name> <commit>...` / `sync`: promote working-branch commits to a PR branch. |
+
+## Working on this repo
+
+The local checkout stays on `rtran-working`, with one commit per change. `main` changes only through PRs:
+
+```bash
+scripts/promote.py list                         # what isn't on origin/main yet
+scripts/promote.py start add-foo abc123 def456  # cherry-pick into repos/workspace/worktrees/add-foo
+cd repos/workspace/worktrees/add-foo && git push -u origin add-foo && gh pr create --fill
+scripts/promote.py sync                         # after merge: rebase rtran-working onto origin/main
+```
 
 ## Typical flow
 
