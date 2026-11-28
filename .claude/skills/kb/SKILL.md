@@ -71,13 +71,14 @@ Write back when a session learns something durable: a non-obvious gotcha, a proc
    (cd kb && obsidian unresolved format=json)    # should list nothing new
    ```
 
-4. Commit in `kb/` on `rtran-working`, one commit per change:
+4. Commit in `kb/` on `rtran-working`, one commit per change, then push:
 
    ```bash
    git -C kb add <files> && git -C kb commit -m "<what changed>"
+   make kb-push      # rebases onto origin/main if needed, then pushes to main
    ```
 
-5. Tell the user what you added or changed. Promote to the remote only when they ask (see below).
+5. Tell the user what you added or changed.
 
 ## Vault health (app running)
 
@@ -90,15 +91,6 @@ obsidian deadends                 # notes that link to nothing
 
 Use these when the user asks to tidy the vault, or after a large batch of edits. Fix broken links, or create the missing notes when they're worth having.
 
-## Promoting to the remote
+## Pushing
 
-`kb/` uses the same flow as the workspace repo, through the `promote` skill with `IN=kb`:
-
-```bash
-make promote-list IN=kb
-make promote-start IN=kb NAME=<name> COMMITS="<sha> ..."   # worktree at repos/kb/worktrees/<name>
-# push + gh pr create from that worktree (confirm with the user first)
-make promote-sync IN=kb                                     # after the squash merge
-```
-
-Never run `obsidian` commands in a PR worktree under `repos/kb/worktrees/`. It's not the vault the app has open, and the CLI would act on `kb/` instead.
+Unlike the workspace repo, `kb/` has no PRs. Notes go straight to `main` with `make kb-push`. It refuses to push uncommitted changes. If `main` moved (an edit from another machine, say), it rebases first; on a conflict it stops so you can resolve it in `kb/`. Push after each commit, so the remote is always the backup.

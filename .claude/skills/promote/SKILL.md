@@ -6,7 +6,7 @@ argument-hint: [commits or description of what to promote]
 
 # promote
 
-This applies to the working-branch checkouts: the workspace repo itself, and the knowledge base in `kb/`. For `kb/`, add `IN=kb` to every `make promote-*` command below. The PR worktree is then `repos/kb/worktrees/<name>`. Other repos under `repos/` use the normal worktree flow (`checkout-repo` skill).
+This applies to the workspace repo itself. The knowledge base in `kb/` doesn't use PRs; it pushes straight to `main` with `make kb-push` (see the `kb` skill). Other repos under `repos/` use the normal worktree flow (`checkout-repo` skill). The `promote-*` targets accept `IN=<dir>` to promote from another working-branch checkout, should one ever need PRs.
 
 The workspace checkout stays on `rtran-working`, with one commit per change. `main` on the remote only receives commits through PRs. To promote, cherry-pick the chosen commits into a worktree at `repos/workspace/worktrees/<name>` (a separate clone of this repo), then push that branch and open a PR.
 

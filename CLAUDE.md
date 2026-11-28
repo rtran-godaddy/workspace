@@ -34,16 +34,16 @@ repos/              cloned repos (gitignored, never committed here)
 
 - `kb/` is a checkout of the private `kb` repo and an Obsidian vault: system docs, processes/runbooks, planned code projects, and decisions. It's for coding work; personal and day-to-day notes go in Notion. Set it up with `make kb-setup`.
 - Use the `kb` skill to look things up (`make kb-list`, grep) and to write back durable knowledge (`make kb-new`). `kb/CLAUDE.md` has the note conventions.
-- `kb/` follows the same working-branch flow as this repo (below): it stays on `rtran-working` with one commit per change, and gets promoted with `IN=kb` (`make promote-list IN=kb`, etc.), with PR worktrees at `repos/kb/worktrees/<name>`.
+- `kb/` stays on `rtran-working` with one commit per change, like this repo, but it has no PRs: `make kb-push` pushes its commits straight to `main`. Push after each commit.
 
 ## Changing this workspace repo
 
-This repo (and `kb/`) is the exception to the worktree flow above:
+This repo is the exception to the worktree flow above:
 
 - This checkout always stays on the local branch `rtran-working`. Never switch it to `main`, and never commit to `main` here.
 - Make each change as its own commit on `rtran-working`, small and self-contained, with a clear message, so it can be cherry-picked on its own. Don't batch unrelated changes into one commit.
 - `rtran-working` is local only and always the newest state. The remote `main` only gets commits we're sure of, through PRs.
-- To promote commits, use the `promote` skill (`make promote-list` / `promote-start` / `promote-sync`, plus `IN=kb` for the knowledge base). It cherry-picks the chosen commits into `repos/workspace/worktrees/<name>` (a clone of this repo), and from there we push and open a PR. PRs are squash-merged. After a merge, `make promote-sync` drops the promoted commits from `rtran-working` and rebases the rest onto `origin/main`.
+- To promote commits, use the `promote` skill (`make promote-list` / `promote-start` / `promote-sync`). It cherry-picks the chosen commits into `repos/workspace/worktrees/<name>` (a clone of this repo), and from there we push and open a PR. PRs are squash-merged. After a merge, `make promote-sync` drops the promoted commits from `rtran-working` and rebases the rest onto `origin/main`.
 
 ## Tooling: make -> uv -> Python
 

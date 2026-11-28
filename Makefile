@@ -11,7 +11,7 @@ UV_RUN := uv run $(if $(wildcard .env),--env-file .env)
 # Private knowledge base repo, checked out at kb/ (gitignored here).
 KB_REPO ?= rtran-godaddy/kb
 
-# Working checkout for promote targets: the workspace by default, IN=kb for the knowledge base.
+# Working checkout for promote targets: the workspace by default, IN=<dir> for another working-branch checkout.
 PROMOTE := $(UV_RUN) promote --checkout $(if $(IN),$(IN),.)
 
 ##@ Setup
@@ -34,14 +34,14 @@ worktrees: ## List every repo under repos/ and its worktrees
 
 ##@ Promote (rtran-working -> PR -> squash merge)
 .PHONY: promote-list promote-start promote-sync
-promote-list: ## Commits on rtran-working not yet on origin/main. [IN=kb]
+promote-list: ## Commits on rtran-working not yet on origin/main. [IN=dir]
 	$(PROMOTE) list
 
-promote-start: ## Cherry-pick commits into a PR worktree. NAME=branch COMMITS="sha ..." [IN=kb]
-	@test -n "$(NAME)" -a -n "$(COMMITS)" || { echo 'usage: make promote-start NAME=branch COMMITS="sha ..." [IN=kb]'; exit 2; }
+promote-start: ## Cherry-pick commits into a PR worktree. NAME=branch COMMITS="sha ..." [IN=dir]
+	@test -n "$(NAME)" -a -n "$(COMMITS)" || { echo 'usage: make promote-start NAME=branch COMMITS="sha ..." [IN=dir]'; exit 2; }
 	$(PROMOTE) start "$(NAME)" $(COMMITS)
 
-promote-sync: ## After a PR merges: drop promoted commits, rebase onto origin/main. [PR=N] [IN=kb]
+promote-sync: ## After a PR merges: drop promoted commits, rebase onto origin/main. [PR=N] [IN=dir]
 	$(PROMOTE) sync $(if $(PR),--pr $(PR))
 
 ##@ Knowledge base (kb/, private repo, Obsidian vault)

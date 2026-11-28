@@ -31,7 +31,7 @@ repos/REPO1/worktrees/WORKTREE1  worktree, where changes are made
 | Skill | What it does |
 | --- | --- |
 | `/checkout-repo` | Clone a repo into `repos/` and/or create a worktree to work in; clean up afterwards |
-| `/promote` | Cherry-pick commits from `rtran-working` into a PR branch (this repo, or `kb/` with `IN=kb`); sync after merge |
+| `/promote` | Cherry-pick commits from `rtran-working` into a PR branch for this repo; sync after merge |
 | `/kb` | Look up and write notes in the knowledge base |
 
 ## Commands
@@ -50,8 +50,7 @@ Everything runs through make, which calls uv, which runs the Python. Run `make` 
 | `make kb-setup` | Clone the private knowledge base into `kb/` on `rtran-working` |
 | `make kb-list [TYPE=] [STATUS=] [TAG=] [REPO=]` | List knowledge base notes, filtered by front matter |
 | `make kb-new TYPE=system NAME=billing-api [TITLE=...]` | New note from a template |
-
-Promote targets take `IN=kb` to work on the knowledge base instead of this repo.
+| `make kb-push` | Push `kb/` commits straight to `main` (no PRs for the knowledge base) |
 | `make test` / `make lint` / `make fmt` | pytest / ruff check + format check / auto-fix |
 
 `.env` (gitignored) is loaded into `uv run` when it exists. Add dependencies with `uv add`, never pip.
