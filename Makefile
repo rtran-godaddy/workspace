@@ -17,11 +17,26 @@ KB_REPO ?= rtran-godaddy/kb
 -include local.mk
 WS_INCLUDE_REPOS ?=
 
-# Run a command in a repo's own uv environment: $(call repo_run,<name>,<command>).
-# Main checkout by default; WT=<worktree> on the command line targets a worktree (testing).
-# The workspace .env (the one place credentials live) is loaded only for allowlisted repos.
-repo_run = uv run --quiet repo-run $(strip $(1)) $(if $(WT),--wt "$(WT)") \
-	$(if $(filter $(strip $(1)),$(WS_INCLUDE_REPOS)),--with-env) -- $(2)
+# Run a command in a repo's own uv environment. Main checkout by default; WT=<worktree> on
+# the command line targets a worktree (testing). The workspace .env (the one place
+# credentials live) is loaded only for allowlisted repos.
+#   $(call repo_run,<name>,<command>)       fixed command text written by the target's author
+#   $(call repo_run_args,<name>,<command>)  the same, plus the user's ARGS="..." appended
+# User text (CMD, ARGS) never gets spliced into a recipe, where the recipe shell would
+# re-parse its quotes. It travels raw (no make expansion either) in the environment as
+# WS_CMD / WS_ARGS, and `sh -c` parses it exactly once, like a line typed in a terminal.
+# So quotes, apostrophes, $ and newlines inside CMD/ARGS work as they would in a shell.
+ifdef CMD
+export WS_CMD := $(value CMD)
+endif
+ifdef ARGS
+export WS_ARGS := $(value ARGS)
+endif
+REPO_RUN ?= uv run --quiet repo-run
+repo_run_prefix = $(REPO_RUN) $(strip $(1)) $(if $(WT),--wt "$(WT)") \
+	$(if $(filter $(strip $(1)),$(WS_INCLUDE_REPOS)),--with-env) --
+repo_run = $(call repo_run_prefix,$(1)) $(2)
+repo_run_args = $(call repo_run_prefix,$(1)) sh -c '$(strip $(2)) '"$$WS_ARGS"
 
 # Working checkout for promote targets: the workspace by default, IN=<dir> for another working-branch checkout.
 PROMOTE := $(UV_RUN) promote --checkout $(if $(IN),$(IN),.)
@@ -46,8 +61,8 @@ worktrees: ## List every repo under repos/ and its worktrees
 
 .PHONY: run
 run: ## Run a command in a repo's uv env. REPO=name CMD="..." [WT=name]
-	$(if $(and $(REPO),$(CMD)),,$(error usage: make run REPO=name CMD="cmd args" [WT=name]))
-	@$(call repo_run,$(REPO),$(CMD))
+	$(if $(and $(REPO),$(WS_CMD)),,$(error usage: make run REPO=name CMD="cmd args" [WT=name]))
+	@$(call repo_run_prefix,$(REPO)) sh -c "$$WS_CMD"
 
 ##@ Promote (rtran-working -> PR -> squash merge)
 .PHONY: promote-list promote-start promote-sync

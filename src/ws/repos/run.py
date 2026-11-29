@@ -31,7 +31,18 @@ from pathlib import Path
 WORKSPACE = Path(os.environ.get("WS_ROOT") or Path(__file__).resolve().parents[3])
 
 # Inherited from the workspace's make/uv; they would leak workspace settings into the repo.
-DROP_ENV = ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES", "VIRTUAL_ENV", "UV_PROJECT")
+# WS_CMD / WS_ARGS carry `make run CMD=` / ws.mk ARGS= text to the recipe shell; the
+# command has already been built from them by the time it runs.
+DROP_ENV = (
+    "MAKEFLAGS",
+    "MFLAGS",
+    "MAKELEVEL",
+    "MAKEOVERRIDES",
+    "VIRTUAL_ENV",
+    "UV_PROJECT",
+    "WS_CMD",
+    "WS_ARGS",
+)
 
 
 def die(msg: str) -> None:

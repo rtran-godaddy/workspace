@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -121,3 +122,78 @@ def test_repo_run_helper_passes_worktree_and_env_only_for_allowlisted(ws):
     dry = make(ws, "-n", "run", "REPO=other", "CMD=echo hi").stdout
     assert "repo-run other" in dry and "--with-env" not in dry
     assert "--with-env" in make(ws, "-n", "run", "REPO=demo", "CMD=echo hi").stdout
+
+
+# User text with everything a shell or make could mangle: apostrophes, double quotes,
+# $ (make and shell), backticks and a newline inside one argument.
+TRICKY_ARGS = (
+    "'it'\\''s'",
+    '"say \\"hi\\""',
+    "'$HOME $(oops)'",
+    "'`echo no`'",
+    "'line1\nline2'",
+)
+TRICKY_EXPECTED = ["it's", 'say "hi"', "$HOME $(oops)", "`echo no`", "line1\nline2"]
+
+
+def live_make(ws: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run make for real against the fake workspace, with repo-run from this checkout."""
+    return subprocess.run(
+        [
+            "make",
+            "--no-print-directory",
+            "-f",
+            str(WORKSPACE / "Makefile"),
+            "-C",
+            str(ws),
+            f"REPO_RUN={sys.executable} -m ws.repos.run",
+            *args,
+        ],
+        env={**os.environ, "WS_ROOT": str(ws)},
+        text=True,
+        capture_output=True,
+    )
+
+
+@pytest.fixture
+def printargs(tmp_path: Path) -> str:
+    script = write(
+        tmp_path / "bin" / "printargs.py",
+        "import json, sys\nprint(json.dumps(sys.argv[1:]))\n",
+    )
+    return f"{sys.executable} {script}"
+
+
+def test_run_cmd_is_parsed_once_like_a_terminal_line(ws, printargs):
+    cmd = " ".join((printargs, *TRICKY_ARGS))
+    out = live_make(ws, "run", "REPO=demo", f"CMD={cmd}")
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == TRICKY_EXPECTED
+
+
+def test_run_multi_line_cmd_runs_each_line(ws, printargs):
+    out = live_make(ws, "run", "REPO=demo", f"CMD={printargs} one\n{printargs} 'two words'")
+    assert out.returncode == 0, out.stderr
+    assert [json.loads(line) for line in out.stdout.splitlines()] == [["one"], ["two words"]]
+
+
+def test_repo_run_args_appends_user_args_parsed_once(ws, printargs):
+    write(ws / "local.mk", "WS_INCLUDE_REPOS := demo\n")
+    write(
+        ws / "repos" / "demo" / "ws.mk",
+        f"demo-p:\n\t@$(call repo_run_args,demo,{printargs} fixed)\n",
+    )
+    out = live_make(ws, "demo-p", f"ARGS={' '.join(TRICKY_ARGS)}")
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == ["fixed", *TRICKY_EXPECTED]
+    # No ARGS: just the fixed command.
+    out = live_make(ws, "demo-p")
+    assert json.loads(out.stdout) == ["fixed"]
+
+
+def test_user_text_variables_do_not_reach_the_repo_command(ws):
+    out = live_make(
+        ws, "run", "REPO=demo", 'CMD=echo "[${WS_CMD-unset}|${WS_ARGS-unset}]"', "ARGS=x"
+    )
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "[unset|unset]"
