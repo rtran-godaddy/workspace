@@ -43,8 +43,9 @@ PROMOTE := $(UV_RUN) promote --checkout $(if $(IN),$(IN),.)
 
 ##@ Setup
 .PHONY: setup
-setup: ## Create/refresh the uv environment (.venv) from uv.lock
+setup: ## Create/refresh .venv from uv.lock and enable the git hooks in scripts/hooks
 	uv sync
+	git config core.hooksPath scripts/hooks
 
 ##@ Repos (repos/<name>, worktrees in repos/<name>/worktrees/<wt>)
 .PHONY: checkout remove-worktree worktrees
