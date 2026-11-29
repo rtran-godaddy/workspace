@@ -62,7 +62,10 @@ Run a repo's commands from the workspace root without `cd`:
 ```bash
 make run REPO=my-tool CMD="my-tool status"            # main checkout (read-only, uv --frozen)
 make run REPO=my-tool WT=fix-x CMD="make test"        # a worktree, for testing work in progress
+make run REPO=my-tool CMD="my-tool note 'it'\''s ok'"   # CMD is parsed once, like a line typed in a shell
 ```
+
+`CMD` reaches the repo's environment raw (make never expands or re-quotes it) and `sh -c` parses it once, so quotes, `$` and multi-line commands behave as they would in a terminal.
 
 For commands you use often, the repo can ship a `ws.mk` (committed in that repo) with shortcut targets:
 
@@ -70,7 +73,12 @@ For commands you use often, the repo can ship a `ws.mk` (committed in that repo)
 ##@ my-tool
 tool-status: ## Show status
 	$(call repo_run,my-tool,my-tool status)
+
+tool: ## Run my-tool. ARGS="..."
+	$(call repo_run_args,my-tool,my-tool)
 ```
+
+`repo_run` takes fixed command text written by the target's author. To pass user input, use `repo_run_args`: it appends `ARGS="..."` parsed once by `sh -c`, the same way `make run` treats `CMD`. Never splice `$(ARGS)` or `$(CMD)` into a recipe; the recipe shell would re-parse the quotes.
 
 Shortcut files are only loaded for repos you allowlist in `local.mk` (gitignored), since an included makefile can run code on every `make` call:
 
