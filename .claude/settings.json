@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && make -s -i --no-print-directory session-start 2>/dev/null; exit 0",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

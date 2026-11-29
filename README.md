@@ -51,6 +51,7 @@ Everything runs through make, which calls uv, which runs the Python. Run `make` 
 | `make kb-list [TYPE=] [STATUS=] [TAG=] [REPO=]` | List knowledge base notes, filtered by front matter |
 | `make kb-new TYPE=system NAME=billing-api [TITLE=...]` | New note from a template |
 | `make kb-push` | Push `kb/` commits straight to `main` (no PRs for the knowledge base) |
+| `make session-start` | Print allowlisted repos' session-start notes (run by the Claude Code SessionStart hook) |
 | `make test` / `make lint` / `make fmt` | pytest / ruff check + format check / auto-fix |
 
 `.env` (gitignored) is loaded into `uv run` when it exists. Add dependencies with `uv add`, never pip.
@@ -87,6 +88,19 @@ WS_INCLUDE_REPOS := my-tool
 ```
 
 Then `make tool-status` works from the workspace root, `make tool-status WT=fix-x` runs it against a worktree, and `make help` lists it. Credentials stay in the workspace `.env`, the only credentials file. Allowlisted repos get it loaded when run this way; other repos get no env file.
+
+### Session-start notes
+
+`.claude/settings.json` has a Claude Code `SessionStart` hook (on startup and `/clear`) that runs `make -s -i session-start` from the workspace root. Whatever it prints is added to the new session's context, so a repo can surface a short reminder ("3 new items, run `make tool-sync`"). With no hooks it prints nothing.
+
+An allowlisted repo adds a hook in its `ws.mk` with a double-colon rule, so every repo's recipe runs in turn:
+
+```make
+session-start::
+	-@$(call repo_run,my-tool,my-tool status --brief)
+```
+
+Keep hooks quick (the whole hook is cancelled after 20 seconds), read-only, silent when there's nothing to say, and to a line or two. The leading `-` (and `-i` in the hook) keeps one failing repo from stopping the others, and the hook always exits 0, so it never blocks a session. Only stdout reaches the session (stderr is dropped); never print secrets to it.
 
 ## Working on this repo
 
