@@ -104,6 +104,18 @@ fmt: ## Auto-fix lint and format
 	$(UV_RUN) ruff check --fix .
 	$(UV_RUN) ruff format .
 
+##@ Session start
+# Claude Code's SessionStart hook (.claude/settings.json) runs `make -s -i session-start` and
+# adds what it prints to the new session's context. An allowlisted repo's ws.mk can add
+# its own recipe with another double-colon rule; each runs in turn, in include order:
+#   session-start::
+#   	-@$(call repo_run,<name>,<quick read-only command>)
+# Hooks must be quick, read-only, silent when there's nothing to say, and print short lines.
+# The leading `-` keeps one failing hook from stopping the others.
+.PHONY: session-start
+session-start:: ## Print short notes from allowlisted repos' session-start hooks
+	@:
+
 # Allowlisted repo shortcut files (each adds its own ##@ section to `make help`).
 -include $(foreach r,$(WS_INCLUDE_REPOS),repos/$(r)/ws.mk)
 

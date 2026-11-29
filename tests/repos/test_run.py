@@ -197,3 +197,39 @@ def test_user_text_variables_do_not_reach_the_repo_command(ws):
     )
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == "[unset|unset]"
+
+
+def hook(ws: Path) -> subprocess.CompletedProcess[str]:
+    """What .claude/settings.json's SessionStart hook runs."""
+    return make(ws, "-s", "-i", "session-start")
+
+
+def test_session_start_is_silent_with_no_hooks(ws):
+    out = make(ws, "-s", "session-start")
+    assert (out.returncode, out.stdout, out.stderr) == (0, "", "")
+    write(ws / "local.mk", "WS_INCLUDE_REPOS := demo\n")
+    write(ws / "repos" / "demo" / "ws.mk", "demo-hi:\n\t@echo hi\n")
+    out = hook(ws)
+    assert (out.returncode, out.stdout) == (0, "")
+
+
+def test_session_start_runs_every_allowlisted_hook_even_if_one_fails(ws):
+    write(ws / "local.mk", "WS_INCLUDE_REPOS := demo other skipped\n")
+    write(ws / "repos" / "demo" / "ws.mk", "session-start::\n\t-@echo demo note; exit 3\n")
+    # No leading `-`: the hook's -i still runs the rest.
+    write(ws / "repos" / "other" / "ws.mk", "session-start::\n\t@exit 1\n")
+    write(ws / "repos" / "skipped" / "ws.mk", "session-start::\n\t@echo skipped note\n")
+    write(ws / "repos" / "evil" / "ws.mk", "session-start::\n\t@echo not allowlisted\n")
+    out = hook(ws)
+    assert out.returncode == 0
+    assert out.stdout.splitlines() == ["demo note", "skipped note"]
+
+
+def test_settings_hook_runs_session_start_and_never_fails():
+    settings = json.loads((WORKSPACE / ".claude" / "settings.json").read_text())
+    (entry,) = settings["hooks"]["SessionStart"]
+    assert set(entry["matcher"].split("|")) <= {"startup", "resume", "clear", "compact"}
+    (cmd,) = entry["hooks"]
+    assert cmd["type"] == "command" and 0 < cmd["timeout"] <= 30
+    assert "make -s -i" in cmd["command"] and "session-start" in cmd["command"]
+    assert cmd["command"].rstrip().endswith("exit 0")
