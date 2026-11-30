@@ -39,7 +39,7 @@ Everything runs through make, which calls uv, which runs the Python. Run `make` 
 
 | Target | What it does |
 | --- | --- |
-| `make setup` | Build `.venv` from `uv.lock` (`uv sync`) |
+| `make setup` | Build `.venv` from `uv.lock` (`uv sync`) and enable `scripts/hooks` (a pre-push hook that keeps `rtran-working` off the remote) |
 | `make checkout REPO=owner/name [WT=name] [BRANCH=b] [BASE=ref]` | Clone or update `repos/<name>`, optionally create a worktree |
 | `make remove-worktree REPO=name WT=name [DELETE_BRANCH=1] [FORCE=1]` | Remove a worktree |
 | `make worktrees` | List repos and their worktrees |

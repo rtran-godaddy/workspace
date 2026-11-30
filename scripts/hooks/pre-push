@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Keep rtran-working local: refuse to push it, under its own name or any other.
+# Changes reach the remote through `make promote-start`. Enabled by `make setup`.
+# Deleting a stray remote rtran-working is allowed.
+set -euo pipefail
+
+branch=refs/heads/rtran-working
+head="$(git symbolic-ref -q HEAD || true)"
+
+while read -r local_ref local_sha remote_ref _; do
+  [[ "$local_sha" =~ ^0+$ ]] && continue # a deletion
+  # `git push origin HEAD` reports the local ref as "HEAD", so resolve it.
+  [[ "$local_ref" == HEAD ]] && local_ref="$head"
+  if [[ "$local_ref" == "$branch" || "$remote_ref" == "$branch" ]]; then
+    echo "pre-push: rtran-working is local only; promote commits with 'make promote-start'." >&2
+    exit 1
+  fi
+done
