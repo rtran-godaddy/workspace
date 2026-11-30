@@ -1,4 +1,23 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(make comment:*)",
+      "Bash(make tickets:*)",
+      "Bash(make all-tickets:*)",
+      "Bash(make questions:*)",
+      "Bash(make show-ticket:*)",
+      "Bash(make report:*)",
+      "Bash(make deploy-check:*)",
+      "Bash(make watch-owner:*)",
+      "Bash(uv run * flows comment*)",
+      "Bash(uv run * flows tickets*)",
+      "Bash(uv run * flows waiting*)",
+      "Bash(uv run * flows show*)",
+      "Bash(uv run * flows report*)",
+      "Bash(uv run * flows deploy-check*)",
+      "Bash(uv run * flows watch-owner*)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
