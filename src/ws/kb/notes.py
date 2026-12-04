@@ -78,7 +78,7 @@ def iter_notes(root: Path) -> list[Note]:
     for path in sorted(root.rglob("*.md")):
         rel = path.relative_to(root)
         if rel.parts[0] in SKIP_DIRS or len(rel.parts) == 1:
-            continue  # templates, vault config, and top-level README/CLAUDE.md
+            continue  # templates, vault config, and top-level README/AGENTS.md/CLAUDE.md
         notes.append(parse_note(path))
     return notes
 

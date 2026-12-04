@@ -44,7 +44,8 @@ def kb(vault: Path, *args: str) -> subprocess.CompletedProcess[str]:
 @pytest.fixture
 def vault(tmp_path: Path) -> Path:
     root = tmp_path / "kb"
-    write(root / "CLAUDE.md", "# conventions\n")
+    write(root / "AGENTS.md", "# conventions\n")
+    write(root / "CLAUDE.md", "@AGENTS.md\n")
     write(root / "templates" / "system.md", SYSTEM_TEMPLATE)
     write(
         root / "systems" / "billing-api.md",
