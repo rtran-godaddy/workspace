@@ -1,13 +1,14 @@
 # workspace
 
-My personal workspace. Every Claude Code session starts from here. It holds my skills, scripts, and workflows. Every other repo I work on is cloned under `repos/`.
+My personal workspace. Every agent session starts from here. It holds my skills, scripts, and workflows. Every other repo I work on is cloned under `repos/`.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `CLAUDE.md` | Instructions Claude loads in every session |
-| `.claude/skills/` | Workspace skills / slash commands |
+| `AGENTS.md` | Instructions every agent loads (`CLAUDE.md` points here via `@AGENTS.md`) |
+| `.agents/skills/` | Workspace skills / slash commands (`.claude/skills` symlinks here) |
+| `.agents/hooks.json` | Antigravity lifecycle hooks (mirrors `.claude/settings.json`) |
 | `Makefile` | Every repeatable command (`make help`) |
 | `pyproject.toml`, `uv.lock` | uv project: Python version, dependencies, entry points, tool config |
 | `src/ws/` | Python tooling |
@@ -51,7 +52,7 @@ Everything runs through make, which calls uv, which runs the Python. Run `make` 
 | `make kb-list [TYPE=] [STATUS=] [TAG=] [REPO=]` | List knowledge base notes, filtered by front matter |
 | `make kb-new TYPE=system NAME=billing-api [TITLE=...]` | New note from a template |
 | `make kb-push` | Push `kb/` commits straight to `main` (no PRs for the knowledge base) |
-| `make session-start` | Print allowlisted repos' session-start notes (run by the Claude Code SessionStart hook) |
+| `make session-start` | Print allowlisted repos' session-start notes (run by the SessionStart hooks) |
 | `make test` / `make lint` / `make fmt` | pytest / ruff check + format check / auto-fix |
 
 `.env` (gitignored) is loaded into `uv run` when it exists. Add dependencies with `uv add`, never pip.
@@ -91,7 +92,7 @@ Then `make tool-status` works from the workspace root, `make tool-status WT=fix-
 
 ### Session-start notes
 
-`.claude/settings.json` has a Claude Code `SessionStart` hook (on startup and `/clear`) that runs `make -s -i session-start` from the workspace root. Whatever it prints is added to the new session's context, so a repo can surface a short reminder ("3 new items, run `make tool-sync`"). With no hooks it prints nothing.
+`.claude/settings.json` (Claude Code) and `.agents/hooks.json` (Antigravity, via `scripts/session-start-hook.py`) both run `make -s -i session-start` from the workspace root on session start. Whatever it prints is added to the new session's context, so a repo can surface a short reminder ("3 new items, run `make tool-sync`"). With no hooks it prints nothing.
 
 An allowlisted repo adds a hook in its `ws.mk` with a double-colon rule, so every repo's recipe runs in turn:
 

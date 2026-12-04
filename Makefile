@@ -106,9 +106,9 @@ fmt: ## Auto-fix lint and format
 	$(UV_RUN) ruff format .
 
 ##@ Session start
-# Claude Code's SessionStart hook (.claude/settings.json) runs `make -s -i session-start` and
-# adds what it prints to the new session's context. An allowlisted repo's ws.mk can add
-# its own recipe with another double-colon rule; each runs in turn, in include order:
+# SessionStart hooks (.claude/settings.json for Claude Code, .agents/hooks.json for Antigravity)
+# run `make -s -i session-start` and add what it prints to the new session's context. An allowlisted
+# repo's ws.mk can add its own recipe with another double-colon rule; each runs in turn, in include order:
 #   session-start::
 #   	-@$(call repo_run,<name>,<quick read-only command>)
 # Hooks must be quick, read-only, silent when there's nothing to say, and print short lines.

@@ -233,3 +233,29 @@ def test_settings_hook_runs_session_start_and_never_fails():
     assert cmd["type"] == "command" and 0 < cmd["timeout"] <= 30
     assert "make -s -i" in cmd["command"] and "session-start" in cmd["command"]
     assert cmd["command"].rstrip().endswith("exit 0")
+
+
+def test_agents_hook_runs_session_start_and_emits_inject_steps(ws):
+    hooks = json.loads((WORKSPACE / ".agents" / "hooks.json").read_text())
+    (cmd,) = hooks["session-start"]["SessionStart"]
+    assert cmd["type"] == "command" and 0 < cmd["timeout"] <= 30
+    script = (WORKSPACE / ".agents" / cmd["command"].split()[-1]).resolve()
+    assert script == WORKSPACE / "scripts" / "session-start-hook.py"
+
+    # Copy Makefile and the hook script into the throwaway workspace so it runs there.
+    (ws / "Makefile").write_text((WORKSPACE / "Makefile").read_text())
+    ws_script = ws / "scripts" / "session-start-hook.py"
+    ws_script.parent.mkdir(parents=True, exist_ok=True)
+    ws_script.write_text(script.read_text())
+
+    out = subprocess.run(["python3", str(ws_script)], text=True, capture_output=True)
+    assert out.returncode == 0
+    assert json.loads(out.stdout) == {}
+
+    write(ws / "local.mk", "WS_INCLUDE_REPOS := demo\n")
+    write(ws / "repos" / "demo" / "ws.mk", "session-start::\n\t-@echo demo note\n")
+    out = subprocess.run(["python3", str(ws_script)], text=True, capture_output=True)
+    assert out.returncode == 0
+    assert json.loads(out.stdout) == {
+        "injectSteps": [{"systemMessage": {"systemMessage": "demo note"}}]
+    }

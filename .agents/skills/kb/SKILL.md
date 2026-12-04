@@ -6,7 +6,7 @@ argument-hint: [what to look up or document]
 
 # kb
 
-`kb/` is a checkout of the private knowledge base repo. The workspace repo ignores it. Its own `kb/CLAUDE.md` has the full note conventions; read it before writing notes.
+`kb/` is a checkout of the private knowledge base repo. The workspace repo ignores it. Its own `kb/AGENTS.md` has the full note conventions; read it before writing notes.
 
 If `kb/` is missing, run `make kb-setup`.
 
@@ -85,7 +85,7 @@ Write back when a session learns something durable: a non-obvious gotcha, a proc
 ```bash
 cd kb
 obsidian unresolved format=json   # [[links]] to notes that don't exist
-obsidian orphans                  # notes nothing links to (ignore README.md, CLAUDE.md, templates/)
+obsidian orphans                  # notes nothing links to (ignore README.md, AGENTS.md, CLAUDE.md, templates/)
 obsidian deadends                 # notes that link to nothing
 ```
 

@@ -31,7 +31,7 @@ repos/<name>/worktrees/<worktree>/ one git worktree per piece of work; all edits
 
    It clones the repo if needed, otherwise fetches it and fast-forwards the default branch. It then creates or reuses the worktree. The last line of stdout is the path to work in. If it warns that the main checkout is off its default branch or has local changes, tell the user. Don't "fix" that yourself.
 
-4. **Work in the printed path.** Run all edits, builds, tests, and commits for that task inside the worktree. Read that repo's own `CLAUDE.md`/README for its conventions. Never commit in `repos/<name>/` itself.
+4. **Work in the printed path.** Run all edits, builds, tests, and commits for that task inside the worktree. Read that repo's own `AGENTS.md`/`CLAUDE.md`/README for its conventions. Never commit in `repos/<name>/` itself.
 
 5. **Tell the user** the path and the branch you're on.
 
