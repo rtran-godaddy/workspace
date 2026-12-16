@@ -182,3 +182,51 @@ def test_push_refuses_uncommitted_changes(kb_checkout):
     out = kb_push(checkout)
     assert out.returncode != 0
     assert "uncommitted changes" in out.stderr
+
+
+def test_claude_memory_dir_matches_claude_code_naming(tmp_path: Path) -> None:
+    from ws.kb.notes import claude_memory_dir
+
+    got = claude_memory_dir(Path("/home/me/my_workspace"), tmp_path)
+    assert got == tmp_path / "projects" / "-home-me-my-workspace" / "memory"
+
+
+def test_link_memory_moves_files_and_links(tmp_path: Path) -> None:
+    from ws.kb.notes import claude_memory_dir, link_memory
+
+    ws, kb, home = tmp_path / "ws", tmp_path / "ws" / "kb", tmp_path / "claude"
+    kb.mkdir(parents=True)
+    mem = claude_memory_dir(ws, home)
+    write(mem / "MEMORY.md", "- [a](a.md)\n")
+    write(mem / "a.md", "fact\n")
+
+    out = link_memory(ws, kb, home)
+
+    assert out.startswith("linked:")
+    assert mem.is_symlink() and mem.resolve() == (kb / "agent-memory").resolve()
+    assert (kb / "agent-memory" / "a.md").read_text() == "fact\n"
+    assert [p.name for p in mem.parent.glob("memory.bak-*")]
+    assert link_memory(ws, kb, home).startswith("already linked:")
+
+
+def test_link_memory_new_machine_without_memory(tmp_path: Path) -> None:
+    from ws.kb.notes import claude_memory_dir, link_memory
+
+    ws, kb, home = tmp_path / "ws", tmp_path / "ws" / "kb", tmp_path / "claude"
+    write(kb / "agent-memory" / "MEMORY.md", "- [a](a.md)\n")
+
+    link_memory(ws, kb, home)
+
+    assert (claude_memory_dir(ws, home) / "MEMORY.md").read_text() == "- [a](a.md)\n"
+
+
+def test_link_memory_refuses_a_clash(tmp_path: Path) -> None:
+    from ws.kb.notes import claude_memory_dir, link_memory
+
+    ws, kb, home = tmp_path / "ws", tmp_path / "ws" / "kb", tmp_path / "claude"
+    write(kb / "agent-memory" / "a.md", "kb version\n")
+    write(claude_memory_dir(ws, home) / "a.md", "local version\n")
+
+    with pytest.raises(SystemExit, match="a.md"):
+        link_memory(ws, kb, home)
+    assert not claude_memory_dir(ws, home).is_symlink()

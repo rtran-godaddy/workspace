@@ -78,7 +78,7 @@ promote-sync: ## After a PR merges: drop promoted commits, rebase onto origin/ma
 	$(PROMOTE) sync $(if $(PR),--pr $(PR))
 
 ##@ Knowledge base (kb/, private repo, Obsidian vault)
-.PHONY: kb-setup kb-list kb-new kb-push
+.PHONY: kb-setup kb-list kb-new kb-push kb-memory-link
 kb-setup: ## Clone the knowledge base into kb/ and put it on rtran-working. [KB_REPO=owner/name]
 	$(UV_RUN) kb setup --repo "$(KB_REPO)"
 
@@ -88,6 +88,9 @@ kb-list: ## List notes. [TYPE=system|process|project|decision] [STATUS=s] [TAG=t
 kb-new: ## New note from a template. TYPE=system|process|project|decision NAME=kebab-name [TITLE="Title"]
 	@test -n "$(TYPE)" -a -n "$(NAME)" || { echo 'usage: make kb-new TYPE=system NAME=billing-api [TITLE="Billing API"]'; exit 2; }
 	@$(UV_RUN) kb new "$(TYPE)" "$(NAME)" $(if $(TITLE),--title "$(TITLE)")
+
+kb-memory-link: ## Keep Claude Code's memory for this workspace in kb/agent-memory/ (symlink; safe to rerun)
+	$(UV_RUN) kb memory-link
 
 kb-push: ## Push kb/ commits straight to main (rebases onto origin/main first)
 	@$(UV_RUN) kb push

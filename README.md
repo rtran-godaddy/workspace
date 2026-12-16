@@ -52,6 +52,7 @@ Everything runs through make, which calls uv, which runs the Python. Run `make` 
 | `make kb-list [TYPE=] [STATUS=] [TAG=] [REPO=]` | List knowledge base notes, filtered by front matter |
 | `make kb-new TYPE=system NAME=billing-api [TITLE=...]` | New note from a template |
 | `make kb-push` | Push `kb/` commits straight to `main` (no PRs for the knowledge base) |
+| `make kb-memory-link` | Keep Claude Code's memory for this workspace in `kb/agent-memory/` (a symlink), so it is private, versioned and moves with the kb |
 | `make session-start` | Print allowlisted repos' session-start notes (run by the SessionStart hooks) |
 | `make test` / `make lint` / `make fmt` | pytest / ruff check + format check / auto-fix |
 
