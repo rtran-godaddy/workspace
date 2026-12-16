@@ -13,6 +13,10 @@ Usage (run through uv, normally via make: `make kb-setup`, `make kb-list`, ...):
   kb push
       Rebase the working branch onto origin/main (picking up changes made
       elsewhere) and push it to main.
+  kb memory-link
+      Keep Claude Code's memory for this workspace in kb/agent-memory/ (private, pushed
+      with the kb): move any existing memory files there and replace Claude's memory
+      folder with a symlink to it. Safe to run again.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ import argparse
 import datetime as dt
 import os
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -32,7 +37,8 @@ WORKSPACE = Path(os.environ.get("WS_ROOT") or Path(__file__).resolve().parents[3
 KB_DIR = Path(os.environ.get("KB_DIR") or WORKSPACE / "kb")
 WORKING_BRANCH = "rtran-working"
 TYPES = ("system", "process", "project", "decision")
-SKIP_DIRS = {"templates", "attachments", ".obsidian", ".trash", ".git"}
+MEMORY_DIR = "agent-memory"
+SKIP_DIRS = {"templates", "attachments", ".obsidian", ".trash", ".git", MEMORY_DIR, "backups"}
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 
 
@@ -185,6 +191,55 @@ def cmd_new(args: argparse.Namespace) -> None:
     print(dest)
 
 
+def claude_memory_dir(workspace: Path, claude_home: Path) -> Path:
+    """Claude Code's auto-memory folder for a project: its path with every character
+    other than a letter or digit turned into '-', under <claude_home>/projects/."""
+    return claude_home / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(workspace)) / "memory"
+
+
+def link_memory(workspace: Path, kb_dir: Path, claude_home: Path) -> str:
+    """Point Claude Code's memory folder for `workspace` at <kb_dir>/agent-memory.
+
+    Files already in Claude's folder are copied into the kb first; a file that exists in
+    both with different text stops everything, so nothing is lost. The old folder is kept
+    as memory.bak-<time> beside the link."""
+    if not kb_dir.is_dir():
+        die(f"{kb_dir} is missing; run make kb-setup first")
+    target = kb_dir / MEMORY_DIR
+    link = claude_memory_dir(workspace, claude_home)
+    if link.is_symlink():
+        if link.resolve() == target.resolve():
+            target.mkdir(exist_ok=True)
+            return f"already linked: {link} -> {target}"
+        die(f"{link} is a symlink to {os.readlink(link)}, not {target}; fix it by hand")
+    target.mkdir(exist_ok=True)
+    if link.is_dir():
+        clashes = [
+            f.name
+            for f in sorted(link.iterdir())
+            if f.is_file()
+            and (target / f.name).exists()
+            and (target / f.name).read_bytes() != f.read_bytes()
+        ]
+        if clashes:
+            die(f"these differ between {link} and {target}: {', '.join(clashes)}")
+        for f in sorted(link.iterdir()):
+            if f.is_file():
+                shutil.copy2(f, target / f.name)
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        link.rename(link.with_name(f"memory.bak-{stamp}"))
+    elif link.exists():
+        die(f"{link} exists and is not a folder or symlink")
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(target, target_is_directory=True)
+    return f"linked: {link} -> {target} (commit and push the kb to back it up)"
+
+
+def cmd_memory_link(args: argparse.Namespace) -> None:
+    claude_home = Path(os.environ.get("CLAUDE_HOME") or Path.home() / ".claude")
+    print(link_memory(WORKSPACE, KB_DIR, claude_home))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -209,6 +264,7 @@ def main() -> None:
     new.set_defaults(func=cmd_new)
 
     sub.add_parser("push").set_defaults(func=cmd_push)
+    sub.add_parser("memory-link").set_defaults(func=cmd_memory_link)
 
     args = parser.parse_args()
     args.func(args)

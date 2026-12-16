@@ -46,6 +46,7 @@ repos/              cloned repos (gitignored, never committed here)
 - `kb/` is a checkout of the private `kb` repo and an Obsidian vault: system docs, processes/runbooks, planned code projects, and decisions. It's for coding work; personal and day-to-day notes go in Notion. Set it up with `make kb-setup`.
 - Use the `kb` skill to look things up (`make kb-list`, grep) and to write back durable knowledge (`make kb-new`). `kb/AGENTS.md` has the note conventions.
 - `kb/` stays on `rtran-working` with one commit per change, like this repo, but it has no PRs: `make kb-push` pushes its commits straight to `main`. Push after each commit.
+- Claude Code's auto-memory for this workspace lives in `kb/agent-memory/` (it is about my own projects, so it stays out of this public repo). `make kb-memory-link` points Claude's memory folder there; run it once per machine after `make kb-setup`. Commit and push memory changes like any kb change.
 
 ## Changing this workspace repo
 

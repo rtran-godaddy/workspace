@@ -52,10 +52,11 @@ Everything runs through make, which calls uv, which runs the Python. Run `make` 
 | `make kb-list [TYPE=] [STATUS=] [TAG=] [REPO=]` | List knowledge base notes, filtered by front matter |
 | `make kb-new TYPE=system NAME=billing-api [TITLE=...]` | New note from a template |
 | `make kb-push` | Push `kb/` commits straight to `main` (no PRs for the knowledge base) |
+| `make kb-memory-link` | Keep Claude Code's memory for this workspace in `kb/agent-memory/` (a symlink), so it is private, versioned and moves with the kb |
 | `make session-start` | Print allowlisted repos' session-start notes (run by the SessionStart hooks) |
 | `make test` / `make lint` / `make fmt` | pytest / ruff check + format check / auto-fix |
 
-`.env` (gitignored) is loaded into `uv run` when it exists. Add dependencies with `uv add`, never pip.
+`.env` (gitignored) is loaded into `uv run` when it exists; start it from `.env.example`, which lists the variable names. Add dependencies with `uv add`, never pip.
 
 ## Repo shortcuts
 
@@ -82,7 +83,7 @@ tool: ## Run my-tool. ARGS="..."
 
 `repo_run` takes fixed command text written by the target's author. To pass user input, use `repo_run_args`: it appends `ARGS="..."` parsed once by `sh -c`, the same way `make run` treats `CMD`. Never splice `$(ARGS)` or `$(CMD)` into a recipe; the recipe shell would re-parse the quotes.
 
-Shortcut files are only loaded for repos you allowlist in `local.mk` (gitignored), since an included makefile can run code on every `make` call:
+Shortcut files are only loaded for repos you allowlist in `local.mk` (gitignored; start it from `local.mk.example`), since an included makefile can run code on every `make` call:
 
 ```make
 WS_INCLUDE_REPOS := my-tool

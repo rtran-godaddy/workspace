@@ -1,0 +1,6 @@
+# Copy to local.mk (gitignored). Local make settings for this machine.
+#
+# Repos whose ws.mk shortcuts the workspace Makefile includes, and which get the workspace
+# .env when run through `make run` / shortcuts. An included makefile runs code on every
+# `make` call, so list only repos you control. Space-separated names under repos/.
+WS_INCLUDE_REPOS :=
