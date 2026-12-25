@@ -63,6 +63,7 @@ This repo is the exception to the worktree flow above:
 - uv owns the environment: dependencies go in `pyproject.toml` (`uv add <pkg>`, or `uv add --dev <pkg>` for dev tools) and are pinned in `uv.lock`. Never use pip, requirements.txt or a hand-made venv. `make setup` (`uv sync`) builds `.venv`.
 - Secrets and local settings go in `.env` (gitignored), the only credentials file in the workspace. Make passes it to `uv run --env-file .env` when it exists. Use plain `KEY=value` lines (uv's parser rejects uppercase `EXPORT`).
 - Running Python directly, e.g. `uv run python -m ws.git.promote ...` or `uv run pytest -k ...`, is for testing and debugging only. A command that becomes routine gets a make target.
+- Start any job that runs longer than about 10 minutes or uses more than 2 cores (training, matches) with `make heavy-run`, never with plain `systemd-run`, `nohup` or `&`. Measure a short run first to know its cores and memory, and say how long it should take. It refuses or waits when the PC has no room.
 - Before promoting, run `make lint` and `make test`. Use `make fmt` to fix formatting.
 
 ## Adding to the workspace

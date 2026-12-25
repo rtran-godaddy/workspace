@@ -108,6 +108,15 @@ fmt: ## Auto-fix lint and format
 	$(UV_RUN) ruff check --fix .
 	$(UV_RUN) ruff format .
 
+##@ Heavy jobs (training, matches)
+.PHONY: heavy-run heavy-status
+heavy-run: ## Start a long job only if the PC has room. NAME=x CORES=n MEMORY=mb CMD="..." [MINUTES=n] [WAIT=1]
+	@test -n "$(NAME)" -a -n "$(CORES)" -a -n "$(MEMORY)" -a -n "$$WS_CMD" || { echo 'usage: make heavy-run NAME=x CORES=n MEMORY=mb CMD="..." [MINUTES=n] [WAIT=1]'; exit 2; }
+	@uv run --quiet heavy-job run "$(NAME)" --cores "$(CORES)" --memory "$(MEMORY)" $(if $(MINUTES),--minutes "$(MINUTES)") $(if $(WAIT),--wait) -- sh -c "$$WS_CMD"
+
+heavy-status: ## Show running heavy jobs and the room left
+	@uv run --quiet heavy-job status
+
 ##@ Session start
 # SessionStart hooks (.claude/settings.json for Claude Code, .agents/hooks.json for Antigravity)
 # run `make -s -i session-start` and add what it prints to the new session's context. An allowlisted

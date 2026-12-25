@@ -12,6 +12,7 @@ dependencies = [
 promote = "ws.git.promote:main"
 kb = "ws.kb.notes:main"
 repo-run = "ws.repos.run:main"
+heavy-job = "ws.jobs.heavy:main"
 
 [dependency-groups]
 dev = [
