@@ -44,7 +44,7 @@ cd repos/name/worktrees/pr-123 && gh pr checkout 123
 
 ## Cleaning up
 
-When the work is merged or abandoned (confirm with the user first, since this deletes the directory):
+When the work is merged or abandoned. You may remove a worktree you created, once its PR is merged and nothing in it is unmerged, uncommitted or worth keeping; for any other, confirm with the user first, since this deletes the directory:
 
 ```bash
 make remove-worktree REPO=<name> WT=<worktree> [DELETE_BRANCH=1] [FORCE=1]

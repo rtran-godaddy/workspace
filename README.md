@@ -53,6 +53,8 @@ Everything runs through make, which calls uv, which runs the Python. Run `make` 
 | `make kb-new TYPE=system NAME=billing-api [TITLE=...]` | New note from a template |
 | `make kb-push` | Push `kb/` commits straight to `main` (no PRs for the knowledge base) |
 | `make kb-memory-link` | Keep Claude Code's memory for this workspace in `kb/agent-memory/` (a symlink), so it is private, versioned and moves with the kb |
+| `make heavy-run NAME=x CORES=n MEMORY=mb CMD="..." [MINUTES=n] [WAIT=1]` | Start a long job (training, matches) only if the PC has room, capped at the cores and memory it states |
+| `make heavy-status` | Running heavy jobs and the room left |
 | `make session-start` | Print allowlisted repos' session-start notes (run by the SessionStart hooks) |
 | `make test` / `make lint` / `make fmt` | pytest / ruff check + format check / auto-fix |
 
