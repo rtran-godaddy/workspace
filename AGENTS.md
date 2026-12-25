@@ -29,7 +29,7 @@ repos/              cloned repos (gitignored, never committed here)
 - Run git, builds, and tests for a task from inside that task's worktree. Each repo under `repos/` has its own conventions, so read its `AGENTS.md`/`CLAUDE.md`/README before changing it.
 - Before working on a repo, check the knowledge base for notes on it (`make kb-list REPO=owner/name`, see the `kb` skill).
 - Nothing under `repos/` is committed to this workspace repo.
-- Remove finished worktrees with `make remove-worktree`, after confirming with me.
+- Remove finished worktrees with `make remove-worktree`. An agent may remove one it created itself, with its local branch, without asking, once its PR is merged, the merge has all of its changes, and nothing in it is uncommitted or worth keeping (check ignored files too). Confirm with me for any other worktree, and before `FORCE=1`.
 
 ## Running repo commands from the workspace
 
